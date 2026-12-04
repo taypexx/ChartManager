@@ -37,11 +37,7 @@ internal static class MainManager
             tries++;
         }
 
-        var tempFolder = chart.GetTempFolder();
-        File.Delete(oldAlbum.Path);
-
-        tempFolder.MoveTo(path);
-        chart.Delete();
+        
     }
 
     internal static void ToMDMChart(Chart chart)
@@ -63,26 +59,9 @@ internal static class MainManager
             tries++;
         }
 
-        var path = Path.Combine(AlbumManager.SearchPath, $"{name}.mdm");
+        var path = Path.Combine(AlbumManager.SearchPath, $"{name}.mdm");   
+        
 
-        var tempFolder = chart.GetTempFolder();
-        Directory.Delete(oldAlbum.Path, true);
-
-        Task.Run(async () =>
-        {
-            await Task.Delay(4000);
-            Dispatcher.Do(() =>
-            {
-                ZipFile.CreateFromDirectory(
-                    tempFolder.FullName,
-                    path,
-                    CompressionLevel.Optimal,
-                    includeBaseDirectory: false
-                );
-
-                chart.Delete();
-            });
-        });
     }
 
     internal static Chart? GetChart(string uid)
