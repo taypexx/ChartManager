@@ -1,14 +1,14 @@
 ﻿
 *---------------------- HEADER FIELD
 
-#PLAYER {0}
-#GENRE {1}
-#TITLE {2}
-#ARTIST {3}
-#LEVELDESIGN {4}
-#BPM {5}
-#PLAYLEVEL {6}
-#RANK {7}
+#TITLE {NAME}
+#ARTIST {AUTHOR}
+#BPM {BPM}
+#PLAYLEVEL {LEVEL}
+#LEVELDESIGN {LEVELDESIGNER}
+#GENRE {SCENE}
+#RANK {DIFFICULTY}
+#PLAYER {NOTESPEED}
 
 
 #LNTYPE 1
@@ -71,6 +71,7 @@
 #WAV1U Scene Switch (Groove Coaster)
 #WAV1V Scene Switch (Touhou)
 #WAV1W Scene Switch (DJMAX)
+#WAV1X Scene Switch (Miku)
 #WAV20 P Item
 #WAV21 Ghost
 #WAV22 Heart
@@ -86,20 +87,22 @@
 #WAV2D Chromatic Aberration OFF
 #WAV2E Vignette ON
 #WAV2F Vignette OFF
-#WAV2G TV static ON
-#WAV2H TV static OFF
+#WAV2G TV Static ON
+#WAV2H TV Static OFF
 #WAV2I Flashbang START
 #WAV2J Flashbang MID
 #WAV2K Flashbang END
 #WAV2N BG Stop ON
 #WAV2O BG Stop OFF
-#WAV2P Mosaic ON 
+#WAV2P Mosaic ON
 #WAV2Q Mosaic OFF
 #WAV2R Sepia ON
 #WAV2S Sepia OFF
 #WAV2T Focus Lines BLACK
 #WAV2U Focus Lines WHITE
 #WAV2V Focus Lines OFF
+#WAV2W Film Grain ON
+#WAV2X Film Grain OFF
 #WAV2Y Autoplay ON
 #WAV2Z Autoplay OFF
 #WAV30 Medium Bullet
@@ -118,8 +121,6 @@
 #WAV3D Boss Bullet 1 (Laneshift)
 #WAV3E Boss Bullet 2
 #WAV3F Boss Bullet 2 (Laneshift)
-#WAV2W Film Grain ON
-#WAV2X Film Grain OFF
 #WAVCM Flashbang Color (White)
 #WAVCN Flashbang Color (Black)
 #WAVCO Flashbang Color (Red)
@@ -128,6 +129,7 @@
 #WAVCR Flashbang Color (Cyan)
 #WAVCS Flashbang Color (Magenta)
 #WAVCT Flashbang Color (Yellow)
+
 
 
 *---------------------- MAIN DATA FIELD

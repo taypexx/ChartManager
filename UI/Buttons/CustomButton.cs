@@ -15,7 +15,10 @@ internal abstract class CustomButton
     internal Image BaseImage;
     internal Button Button;
 
-    internal void Update(Color baseColor) => BaseImage.color = baseColor;
+    internal void Update(Color baseColor)
+    {
+        BaseImage.color = baseColor;
+    }
 
     internal Outline Outline;
 

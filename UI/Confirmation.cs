@@ -8,9 +8,15 @@ internal sealed class Confirmation
     internal Action OnConfirm;
     internal Action? OnCancel;
 
-    internal void Show() => Base.Show();
+    internal void Show()
+    {
+        _ = Base.Show();
+    }
 
-    internal void Close() => Base.ForceClose();
+    internal void Close()
+    {
+        Base.ForceClose();
+    }
 
     private void OnResult(PopupLib.UI.Windows.Abstract.BaseWindow _)
     {

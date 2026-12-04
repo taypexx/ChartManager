@@ -14,8 +14,8 @@ internal abstract class Window
     internal LocalString Title { get; set; }
     internal LocalString Content { get; private set; }
     internal ForumWindow Base { get; private set; }
-    internal bool HasBackButton { get; private set; }
-    internal Dictionary<ForumObject, object> ButtonsWindows { get; private set; }
+    internal Window PreviousWindow { get; private set; }
+    internal Dictionary<ForumObject, Action<ForumObject>> ButtonsActions { get; private set; }
     internal ImageAsset Banner { get; private set; }
 
     protected void UpdateContent(string text)
@@ -27,8 +27,12 @@ internal abstract class Window
         }
     }
 
-    protected void UpdateBanner(string bannerName) => UpdateBanner(AssetManager.GetImageAsset("Banners." + bannerName));
-    protected void UpdateBanner(ImageAsset banner)
+    internal void UpdateBanner(string bannerName)
+    {
+        UpdateBanner(AssetManager.GetImageAsset("Banners." + bannerName));
+    }
+
+    internal void UpdateBanner(ImageAsset banner)
     {
         Banner = banner;
         foreach (var button in Base.ForumObjects)
@@ -47,13 +51,45 @@ internal abstract class Window
         }
     }
 
-    /// <summary>
-    /// Adds a new button to the window.
-    /// </summary>
-    /// <param name="name">Text to be displayed on the button.</param>
-    /// <param name="windowToOpen">(Optional) Window to open when the button is pressed.</param>
-    /// <returns>A new button.</returns>
-    protected ForumObject AddButton(string name, object? windowToOpen = null)
+    protected ForumObject AddButton(string name, object windowToOpen)
+    {
+        Action<ForumObject>? openAction = null;
+        switch (windowToOpen)
+        {
+            case Confirmation:
+                openAction = (_) =>
+                {
+                    Base.ForceClose();
+                    ((Confirmation)windowToOpen).Show();
+                };
+                break;
+            case Window:
+                openAction = (_) =>
+                {
+                    Base.ForceClose();
+                    ((Window)windowToOpen).Show();
+                };
+                break;
+            case BaseWindow:
+                openAction = (_) =>
+                {
+                    Base.ForceClose();
+                    ((BaseWindow)windowToOpen).Show();
+                };
+                break;
+            case AbstractMessageBox:
+                openAction = (_) =>
+                {
+                    Base.ForceClose();
+                    ((AbstractMessageBox)windowToOpen).Show();
+                };
+                break;
+        }
+
+        return AddButton(name, openAction);
+    }
+
+    protected ForumObject AddButton(string name, Action<ForumObject>? clickAction = null)
     {
         ForumObject button = new(new(name), Content);
         if (Banner != null)
@@ -62,7 +98,7 @@ internal abstract class Window
         }
 
         Base.ForumObjects.Add(button);
-        ButtonsWindows.Add(button, windowToOpen);
+        if (clickAction != null) ButtonsActions.Add(button, clickAction);
 
         return button;
     }
@@ -71,62 +107,58 @@ internal abstract class Window
     /// Removes the <see cref="ForumObject"/> <paramref name="button"/>.
     /// </summary>
     /// <returns><see langword="true"/> if it was removed, otherwise <see langword="false"/>.</returns>
-    protected bool RemoveButton(ForumObject button) => button is not null && Base.ForumObjects.Remove(button) && ButtonsWindows.Remove(button);
+    protected bool RemoveButton(ForumObject button)
+    {
+        return button is not null && Base.ForumObjects.Remove(button) && ButtonsActions.Remove(button);
+    }
 
-    internal virtual void Show() => Base.Show();
+    internal virtual void Show()
+    {
+        _ = Base.Show();
+    }
 
-    internal virtual void Close() => Base.ForceClose();
+    internal virtual void Close()
+    {
+        Base.ForceClose();
+    }
 
     internal virtual void Refresh()
     {
-        /* Might be:
         Close();
         Show();
-        */
-        Base.ForceClose();
-        _ = Base.Show();
     }
 
     internal virtual void OnClick(PopupLib.UI.Windows.Interfaces.IListWindow _, int objectIndex)
     {
         if (!Base.Activated) return;
+
         var button = Base.ForumObjects[objectIndex];
+        if (!ButtonsActions.TryGetValue(button, out var clickAction)) return;
 
-        Base.ForceClose();
-
-        var windowToOpen = ButtonsWindows[button];
-        switch (windowToOpen)
-        {
-            case Confirmation:
-                ((Confirmation)windowToOpen).Show();
-                break;
-            case Window:
-                ((Window)windowToOpen).Show();
-                break;
-            case BaseWindow:
-                ((BaseWindow)windowToOpen).Show();
-                break;
-            case AbstractMessageBox:
-                ((AbstractMessageBox)windowToOpen).Show();
-                break;
-        }
+        clickAction.Invoke(button);
     }
 
-    internal virtual void OnShow(BaseWindow _) => BulletinExtension.SetWindow(this, Title.ToString(), HasBackButton);
+    internal virtual void OnShow(BaseWindow _)
+    {
+        BulletinExtension.SetWindow(this, Title.ToString(), PreviousWindow != null);
+    }
 
-    internal virtual void OnClose(BaseWindow _) => BulletinExtension.CloseWindow();
+    internal virtual void OnClose(BaseWindow _)
+    {
+        BulletinExtension.CloseWindow();
+    }
 
     /// <summary>
     /// Creates a new multiplayer window.
     /// </summary>
     /// <param name="title">Title of the window.</param>
     /// <param name="bannerName">(Optional) Path of the banner image asset.</param>
-    internal Window(string title, string? bannerName = null, bool hasBackButton = true)
+    internal Window(string title, string? bannerName = null, Window? previousWindow = null)
     {
         Title = new(title);
         Content = new();
-        HasBackButton = hasBackButton;
-        ButtonsWindows = new();
+        PreviousWindow = previousWindow;
+        ButtonsActions = new();
 
         if (bannerName != null) UpdateBanner(bannerName);
 

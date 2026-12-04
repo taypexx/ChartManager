@@ -5,19 +5,31 @@ using ChartManager.UI.Extensions;
 using PopupLib.UI;
 using PopupLib.UI.Components;
 using PopupLib.UI.Windows.Abstract;
-using PopupLib.UI.Windows.Interfaces;
+using UnityEngine;
 
 namespace ChartManager.UI.Windows.InfoWindows;
 
 internal class SceneWindow : Window
 {
+    private ChartWindow ChartWindow => UIManager.ChartWindow;
     private InfoWindow InfoWindow => UIManager.InfoWindow;
-    private Chart CurrentChart => UIManager.ChartWindow.CurrentChart;
+    private Chart CurrentChart => ChartWindow.CurrentChart;
     private ChartInfo CurrentInfo => InfoWindow.CurrentInfo;
-    private Dictionary<ForumObject, Scene> ButtonsScenes;
+    private readonly Dictionary<ForumObject, Scene> ButtonsScenes;
 
-    private void OnSceneSelected(Scene scene)
+    internal override void Show()
     {
+        var curScene = CurrentInfo.BaseScene;
+        UpdateContent(Utils.GetNiceLine("Current Scene", $"{Utils.StringFromScene(curScene)} ({curScene})", Palette.Pink1, Color.white));
+        UpdateBanner(ChartWindow.Banner);
+
+        base.Show();
+    }
+
+    private void OnSceneSelected(ForumObject button)
+    {
+        if (!ButtonsScenes.TryGetValue(button, out var scene)) return;
+
         if (CurrentInfo != null)
         {
             CurrentInfo.BaseScene = scene;
@@ -25,25 +37,10 @@ internal class SceneWindow : Window
 
             PopupUtils.ShowInfo($"Set to {Utils.StringFromScene(scene)}");
         }
-        Close();
-        InfoWindow.Show();
-    }
 
-    internal override void OnClick(IListWindow _, int objectIndex)
-    {
-        if (CurrentInfo != null)
-        {
-            var button = Base.ForumObjects[objectIndex];
-            foreach (var (button_, scene) in ButtonsScenes)
-            {
-                if (button_ == button)
-                {
-                    OnSceneSelected(scene);
-                    return;
-                }
-            }
-        }
-        base.OnClick(_, objectIndex);
+        Close();
+        ChartWindow.UpdateBanner($"{scene}.png");
+        InfoWindow.Show();
     }
 
     internal override void OnShow(BaseWindow _)
@@ -65,12 +62,12 @@ internal class SceneWindow : Window
             var scene = (Scene)scene_;
             if (scene == Scene.Unknown) continue;
 
-            var button = AddButton(Utils.StringFromScene(scene));
+            var button = AddButton($"{Utils.StringFromScene(scene)} ({scene})", OnSceneSelected);
             ButtonsScenes.Add(button, scene);
         }
     }
 
-    internal SceneWindow() : base("Scene", null, true)
+    internal SceneWindow() : base("Scene", null, UIManager.InfoWindow)
     {
         ButtonsScenes = new();
     }

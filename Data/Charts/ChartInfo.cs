@@ -26,6 +26,8 @@ internal class ChartInfo
     internal string HiddenUnlockMessage;
     internal SceneEgg.SceneEggs SceneEgg;
 
+    public object PopupUtils { get; internal set; }
+
     public override string ToString()
     {
         var str = $"<color={Utils.ColorToHex(Color.white)}>{Name}";
@@ -40,17 +42,17 @@ internal class ChartInfo
             var ranked = (bool)Chart.IsRanked;
             str += $" <color={Utils.ColorToHex(ranked ? Color.green : Color.red)}>({(ranked ? "Ranked" : "Unranked")})</color>";
         }
-        
+
         str += "\n\n"
-        + Utils.GetNiceLine("BPM", BPM, Color.gray, Color.white)
-        + Utils.GetNiceLine("Scene", $"{Utils.StringFromScene(BaseScene)} ({BaseScene})", Color.gray, Color.white)
-        + Utils.GetNiceLine("Tags", Tags.Length == 0 ? "-" : string.Join(", ", Tags), Color.gray, Color.white)
-        + Utils.GetNiceLine("Level Designers", LevelDesigners.Values.All(d => d == LevelDesigners.Values.First()) ? LevelDesigners.Values.First() : string.Join(", ", LevelDesigners.Values), Color.gray, Color.white)
-        + Utils.GetNiceLine("Difficulties", string.Join(" | ", Difficulties.Values.Where(d => d != "0").Select(d => d += "★")), Color.gray, Color.white)
-        + Utils.GetNiceLine("Hidden Unlock Method", HiddenUnlockMethod.ToString(), Color.gray, Color.white)
-        + Utils.GetNiceLine("Hidden Unlock Type", $"{(sbyte)HiddenUnlockType} ({HiddenUnlockType})", Color.gray, Color.white)
-        + Utils.GetNiceLine("Hidden Unlock Message", HiddenUnlockMessage, Color.gray, Color.white)
-        + Utils.GetNiceLine("Scene Egg", SceneEgg.ToString(), Color.gray, Color.white);
+        + Utils.GetNiceLine("BPM", BPM, Palette.Pink1, Color.white)
+        + Utils.GetNiceLine("Scene", $"{Utils.StringFromScene(BaseScene)} ({BaseScene})", Palette.Pink1, Color.white)
+        + Utils.GetNiceLine("Tags", Tags.Length == 0 ? "-" : string.Join(", ", Tags), Palette.Pink1, Color.white)
+        + Utils.GetNiceLine("Level Designers", LevelDesigners.Values.All(d => d == LevelDesigners.Values.First()) ? LevelDesigners.Values.First() : string.Join(", ", LevelDesigners.Values), Palette.Pink1, Color.white)
+        + Utils.GetNiceLine("Difficulties", string.Join(" | ", Difficulties.Values.Where(d => d != "0").Select(d => d += "★")), Palette.Pink1, Color.white)
+        + Utils.GetNiceLine("Hidden Unlock Method", HiddenUnlockMethod.ToString(), Palette.Pink1, Color.white)
+        + Utils.GetNiceLine("Hidden Unlock Type", $"{(sbyte)HiddenUnlockType} ({HiddenUnlockType})", Palette.Pink1, Color.white)
+        + Utils.GetNiceLine("Hidden Unlock Message", HiddenUnlockMessage, Palette.Pink1, Color.white)
+        + Utils.GetNiceLine("Scene Egg", SceneEgg.ToString(), Palette.Pink1, Color.white);
         return str;
     }
 

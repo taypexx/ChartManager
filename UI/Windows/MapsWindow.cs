@@ -2,10 +2,8 @@
 using ChartManager.Managers;
 using ChartManager.Static;
 using ChartManager.UI.Extensions;
-using PopupLib.UI;
 using PopupLib.UI.Components;
 using PopupLib.UI.Windows.Abstract;
-using PopupLib.UI.Windows.Interfaces;
 
 namespace ChartManager.UI.Windows;
 
@@ -14,6 +12,7 @@ internal class MapsWindow : Window
     private ChartWindow ChartWindow => UIManager.ChartWindow;
     internal Chart CurrentChart => ChartWindow.CurrentChart;
     private readonly Dictionary<ForumObject, ChartMap> ButtonsMaps;
+    private readonly Dictionary<ForumObject, byte> AddButtonsDifficulties;
 
     internal override void Show()
     {
@@ -21,9 +20,12 @@ internal class MapsWindow : Window
         CreateButtons();
 
         var content = string.Empty;
-        foreach (var (diff, map) in CurrentChart.Maps)
+        for (byte diff = 1; diff <= 5; diff++)
         {
-            content += map.ToString() + "\n";
+            if (CurrentChart.Maps.TryGetValue(diff, out var map))
+            {
+                content += map.ToString() + "\n";
+            }
         }
 
         UpdateContent(content);
@@ -32,19 +34,20 @@ internal class MapsWindow : Window
         base.Show();
     }
 
-    internal override void OnClick(IListWindow _, int objectIndex)
+    private void OnMapEdit(ForumObject button)
     {
-        var button = Base.ForumObjects[objectIndex];
+        if (!ButtonsMaps.TryGetValue(button, out var map)) return;
 
-        if (ButtonsMaps.TryGetValue(button, out var map))
-        {
-            PopupUtils.ShowInfo($"Opening {map.BmsName}...");
-            Utils.StartProcess(Path.Combine(map.Chart.GetTempFolder().FullName, map.BmsName));
-            ChartWindow.EditSaved = false;
-            return;
-        }
+        Close();
+        UIManager.MapWindow.Show(map);
+    }
 
-        base.OnClick(_, objectIndex);
+    private void OnMapCreate(ForumObject button)
+    {
+        if (!AddButtonsDifficulties.TryGetValue(button, out var diff)) return;
+
+        _ = CurrentChart.AddTempMap(diff);
+        Refresh();
     }
 
     internal override void OnShow(BaseWindow _)
@@ -63,15 +66,30 @@ internal class MapsWindow : Window
     {
         if (CurrentChart == null) return;
 
-        foreach (var (diff, map) in CurrentChart.Maps)
+        ButtonsMaps.Clear();
+        AddButtonsDifficulties.Clear();
+
+        for (byte diff = 1; diff <= 5; diff++)
         {
-            var button = AddButton($"{Utils.DifficultyNames[diff]} {map.Level}★");
-            ButtonsMaps.Add(button, map);
+            var color = Palette.DifficultyColors[diff];
+
+            if (CurrentChart.Maps.TryGetValue(diff, out var map))
+            {
+                //var button = AddButton(Utils.PaintText($"{Utils.DifficultyNames[diff]} {map.Level}★", color), OnMapEdit);
+                var button = AddButton($"{Utils.DifficultyNames[diff]} {map.Level}★", OnMapEdit);
+                ButtonsMaps.Add(button, map);
+            }
+            else
+            {
+                var button = AddButton(Utils.PaintText($"< Add {Utils.DifficultyNames[diff]} difficulty >", color), OnMapCreate);
+                AddButtonsDifficulties.Add(button, diff);
+            }
         }
     }
 
-    internal MapsWindow() : base("Maps", null, true)
+    internal MapsWindow() : base("Maps", null, UIManager.ChartWindow)
     {
         ButtonsMaps = new();
+        AddButtonsDifficulties = new();
     }
 }

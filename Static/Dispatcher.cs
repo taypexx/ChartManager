@@ -7,7 +7,10 @@ internal static class Dispatcher
     internal delegate void DispatcherCallbackDelegate();
     private static readonly ConcurrentQueue<DispatcherCallbackDelegate> ThreadQueue = new();
 
-    internal static void Do(DispatcherCallbackDelegate del) => ThreadQueue.Enqueue(del);
+    internal static void Do(DispatcherCallbackDelegate del)
+    {
+        ThreadQueue.Enqueue(del);
+    }
 
     internal static void Update()
     {

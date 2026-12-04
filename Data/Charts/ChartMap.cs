@@ -18,9 +18,9 @@ internal class ChartMap
     public override string ToString()
     {
         return $"<color={Utils.ColorToHex(Color.white)}>map{Difficulty}.bms</color>\n"
-                + Utils.GetNiceLine("Difficulty", $"{Utils.DifficultyNames[Difficulty]} {Level}★", Color.gray, Color.white)
-                + Utils.GetNiceLine("Level Designer", LevelDesigner, Color.gray, Color.white)
-                + Utils.GetNiceLine("Initial Speed", ((byte)InitialSpeed).ToString(), Color.gray, Color.white);
+                + Utils.GetNiceLine("Difficulty", $"{Utils.DifficultyNames[Difficulty]} {Level}★", Palette.Pink1, Color.white)
+                + Utils.GetNiceLine("Level Designer", LevelDesigner, Palette.Pink1, Color.white)
+                + Utils.GetNiceLine("Initial Speed", ((byte)InitialSpeed).ToString(), Palette.Pink1, Color.white);
     }
 
     private void RefreshExtra()
@@ -85,7 +85,7 @@ internal class ChartMap
     {
         try
         {
-            Chart.WriteToTemp(BmsName, BmsData);
+            Chart.WriteToTemp(BmsName, BmsData, true);
         }
         catch (Exception ex)
         {
@@ -97,7 +97,7 @@ internal class ChartMap
     {
         try
         {
-            Chart.WriteToAlbum(BmsName, BmsData);
+            Chart.WriteToAlbum(BmsName, BmsData, true);
         }
         catch (Exception ex)
         {
@@ -105,11 +105,11 @@ internal class ChartMap
         }
     }
 
-    internal ChartMap(Chart chart, byte difficulty)
+    internal ChartMap(Chart chart, byte difficulty, bool empty = false)
     {
         Chart = chart;
         Difficulty = difficulty;
 
-        RefreshFromAlbum();
+        if (!empty) RefreshFromAlbum();
     }
 }

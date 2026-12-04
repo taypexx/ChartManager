@@ -6,7 +6,6 @@ using PopupLib.UI;
 using PopupLib.UI.Components;
 using PopupLib.UI.Windows;
 using PopupLib.UI.Windows.Abstract;
-using PopupLib.UI.Windows.Interfaces;
 using UnityEngine;
 
 namespace ChartManager.UI.Windows.InfoWindows;
@@ -15,15 +14,19 @@ internal class TagsWindow : Window
 {
     private Chart CurrentChart => UIManager.ChartWindow.CurrentChart;
     private ChartInfo CurrentInfo => UIManager.InfoWindow.CurrentInfo;
-    private Dictionary<ForumObject, int> ButtonsTagIndexes;
+    private readonly Dictionary<ForumObject, int> ButtonsTagIndexes;
 
     private ForumObject AddTagButton;
-    private InputWindow AddTagInput;
+    private readonly InputWindow AddTagInput;
 
     internal override void Show()
     {
         RemoveButtons();
         CreateButtons();
+
+        var curTags = CurrentInfo.Tags;
+        UpdateContent(Utils.GetNiceLine("Current Tags", string.Join(", ", curTags), Palette.Pink1, Color.white));
+        UpdateBanner(UIManager.ChartWindow.Banner);
 
         base.Show();
     }
@@ -32,7 +35,7 @@ internal class TagsWindow : Window
     {
         if (!string.IsNullOrWhiteSpace(AddTagInput.Result) && CurrentInfo != null)
         {
-            var tag = AddTagInput.Result;
+            var tag = AddTagInput.Result?.Trim();
 
             CurrentInfo.Tags = CurrentInfo.Tags.Append(tag).ToArray();
             CurrentInfo.SaveToTemp();
@@ -42,10 +45,11 @@ internal class TagsWindow : Window
         Show();
     }
 
-    private void OnTagRemoved(int tagIndex)
+    private void OnTagRemoved(ForumObject button)
     {
         if (CurrentInfo != null)
         {
+            var tagIndex = ButtonsTagIndexes[button];
             var tag = CurrentInfo.Tags[tagIndex];
 
             CurrentInfo.Tags = CurrentInfo.Tags.Where(t => t != tag).ToArray();
@@ -53,25 +57,7 @@ internal class TagsWindow : Window
 
             PopupUtils.ShowInfo($"Removed \"{tag}\" tag");
         }
-        Close();
         Refresh();
-    }
-
-    internal override void OnClick(IListWindow _, int objectIndex)
-    {
-        if (CurrentInfo != null)
-        {
-            var button = Base.ForumObjects[objectIndex];
-            foreach (var (button_, tagIndex) in ButtonsTagIndexes)
-            {
-                if (button_ == button)
-                {
-                    OnTagRemoved(tagIndex);
-                    return;
-                }
-            }
-        }
-        base.OnClick(_, objectIndex);
     }
 
     internal override void OnShow(BaseWindow _)
@@ -88,19 +74,19 @@ internal class TagsWindow : Window
 
     internal override void CreateButtons()
     {
-        AddTagButton = AddButton($"<color={Utils.ColorToHex(Color.white)}>< Add a tag ></color>", AddTagInput);
+        AddTagButton = AddButton(Utils.PaintText("< Add a tag >", Palette.Yellow1), AddTagInput);
         if (CurrentInfo == null) return;
 
         ButtonsTagIndexes.Clear();
-        for (int i = 0; i < CurrentInfo.Tags.Length; i++)
+        for (var i = 0; i < CurrentInfo.Tags.Length; i++)
         {
             var tag = CurrentInfo.Tags[i];
-            var button = AddButton(tag);
+            var button = AddButton(tag, OnTagRemoved);
             ButtonsTagIndexes.Add(button, i);
         }
     }
 
-    internal TagsWindow() : base("Tags", null, true)
+    internal TagsWindow() : base("Tags", null, UIManager.InfoWindow)
     {
         ButtonsTagIndexes = new();
 

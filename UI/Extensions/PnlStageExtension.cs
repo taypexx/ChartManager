@@ -1,4 +1,5 @@
-﻿using ChartManager.Managers;
+﻿using ChartManager.Data.Charts;
+using ChartManager.Managers;
 using ChartManager.Static;
 using ChartManager.UI.Buttons;
 using CustomAlbums.Managers;
@@ -18,6 +19,16 @@ internal static class PnlStageExtension
     internal static ImageButton CreateButton;
     internal static ImageButton ManageButton;
     internal static ImageButton EditButton;
+
+    internal static void JumpToChart(Chart chart)
+    {
+        JumpToChart(chart.Album.Uid);
+    }
+
+    internal static void JumpToChart(string uid)
+    {
+        Panel.SelectAllTagAndJumpToAssginIndex(uid);
+    }
 
     internal static void CreateButtons()
     {
@@ -60,10 +71,7 @@ internal static class PnlStageExtension
             new Vector2(0.5f, 1f),
             () =>
             {
-                var musicInfo = GlobalDataBase.dbMusicTag.CurMusicInfo();
-                if (musicInfo.albumIndex != AlbumManager.Uid) return;
-
-                var chart = MainManager.Charts[musicInfo.uid];
+                var chart = MainManager.GetChart(MainManager.CurrentUid);
                 UIManager.ChartWindow.Show(chart);
             }
         );
@@ -76,15 +84,39 @@ internal static class PnlStageExtension
     }
 }
 
+
+[HarmonyPatch(typeof(PnlStage), nameof(PnlStage.OnBtnPlayClicked))]
+internal static class PnlStagePlayPatch
+{
+    private static void SaveAndPlay()
+    {
+        var chart = MainManager.GetChart(MainManager.CurrentUid);
+        if (chart != null)
+        {
+            chart.SaveChanges();
+            PopupUtils.ShowInfo("Saved!");
+        }
+        PnlStageExtension.Panel.OnBtnPlayClicked();
+    }
+
+    private static readonly Confirmation UnsavedConfirmation = new("Unsaved progress", "You have unsaved changes. Would you like to save them first?", SaveAndPlay);
+
+    private static bool Prefix(PnlStage __instance)
+    {
+        var chart = MainManager.GetChart(MainManager.CurrentUid);
+        if (chart == null || !chart.Edited) return true;
+
+        UnsavedConfirmation.Show();
+        return false;
+    }
+}
+
 [HarmonyPatch(typeof(PnlStage), nameof(PnlStage.Update))]
 internal static class PnlStageUpdatePatch
 {
     private static void Postfix(PnlStage __instance)
     {
-        if (PnlStageExtension.EditButton != null)
-        {
-            // Disable edit button if the selected cell is random/non-custom
-            PnlStageExtension.EditButton.GameObject.SetActive(GlobalDataBase.dbMusicTag.CurMusicInfo().albumIndex == AlbumManager.Uid);
-        }
+        // Disable edit button if the selected cell is random/non-custom
+        PnlStageExtension.EditButton?.GameObject.SetActive(GlobalDataBase.dbMusicTag.CurMusicInfo().albumIndex == AlbumManager.Uid);
     }
 }

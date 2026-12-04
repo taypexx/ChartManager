@@ -1,7 +1,7 @@
 ﻿using ChartManager.Data.Charts;
 using Il2CppSirenix.Serialization.Utilities;
-using System.Diagnostics;
 using System.IO.Compression;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using UnityEngine;
@@ -27,7 +27,8 @@ internal static class Utils
         WriteIndented = true,
         PropertyNameCaseInsensitive = true,
         AllowTrailingCommas = true,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
 
     public static ZipArchive GetNestedZip(this ZipArchive mdp, string entryName, ZipArchiveMode mode)
@@ -46,7 +47,10 @@ internal static class Utils
         return $"<color={ColorToHex((Color)titleColor)}>[ {title} ]:</color> <color={ColorToHex((Color)valueColor)}>{value}</color>\n";
     }
 
-    public static string StringFromScene(Scene scene) => $"scene_{(byte)scene:D2}";
+    public static string StringFromScene(Scene scene)
+    {
+        return $"scene_{(byte)scene:D2}";
+    }
 
     public static Scene SceneFromString(string scene)
     {
@@ -76,20 +80,27 @@ internal static class Utils
     /// <summary>
     /// Rounds the <paramref name="value"/> to 2 decimal places.
     /// </summary>
-    public static float RoundFloat(float value) => float.IsNaN(value) ? 0f : (float)Math.Round((decimal)(value * 100)) / 100;
+    public static float RoundFloat(float value)
+    {
+        return float.IsNaN(value) ? 0f : (float)Math.Round((decimal)(value * 100)) / 100;
+    }
 
     /// <summary>
     /// Checks if the <paramref name="str"/> is within the given bounds.
     /// </summary>
-    public static bool IsValidString(string str, int minLength, int maxLength) => !str.IsNullOrWhitespace() && str.Length <= maxLength && str.Length >= minLength;
+    public static bool IsValidString(string str, int minLength, int maxLength)
+    {
+        return !str.IsNullOrWhitespace() && str.Length <= maxLength && str.Length >= minLength;
+    }
 
     /// <summary>
     /// Checks if the <paramref name="num"/> is within the given bounds.
     /// </summary>
     public static int? GetValidNumber(string num, int? min = null, int? max = null)
     {
-        if (num.IsNullOrWhitespace()) return null;
-        return !int.TryParse(num, out var num_) ? null : min != null && max != null && (num_ < min || num_ > max) ? null : num_;
+        return num.IsNullOrWhitespace()
+            ? null
+            : !int.TryParse(num, out var num_) ? null : min != null && max != null && (num_ < min || num_ > max) ? null : num_;
     }
 
     public static string ColorToHex(Color color)
@@ -101,16 +112,8 @@ internal static class Utils
         return $"{r:X2}{g:X2}{b:X2}ff".ToLowerInvariant();
     }
 
-    public static void StartProcess(string fileName)
+    public static string PaintText(string text, Color color)
     {
-        try
-        {
-            _ = Process.Start(new ProcessStartInfo()
-            {
-                FileName = fileName,
-                UseShellExecute = true
-            });
-        }
-        catch { }
+        return $"<color={ColorToHex(color)}>{text}</color>";
     }
 }

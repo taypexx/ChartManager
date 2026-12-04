@@ -15,8 +15,6 @@ internal static class BulletinExtension
     internal static Image BannerImage => GameObject.Find($"{BulletinPath}/ImgBase/ScrollView/Viewport/Content/Image").GetComponent<Image>();
 
     internal static Window CurrentWindow { get; private set; }
-    internal static Window PreviousWindow { get; private set; }
-
     internal static Text Title { get; private set; }
     internal static Button BackButton { get; private set; }
     internal static Button ExitButton { get; private set; }
@@ -24,7 +22,6 @@ internal static class BulletinExtension
 
     internal static void SetWindow(Window window, string title, bool hasBackButton)
     {
-        PreviousWindow = CurrentWindow;
         CurrentWindow = window;
         Title.text = title;
         Toggle(true, hasBackButton);
@@ -105,9 +102,9 @@ internal static class BulletinExtension
 
         BackButton = CreateTopButton(AssetManager.GetImageAsset("Icons.Back.png").Sprite, new(40f, 40f), new Action(() =>
         {
-            if (PreviousWindow == null) return;
-            CurrentWindow?.Close();
-            PreviousWindow.Show();
+            if (CurrentWindow == null || CurrentWindow.PreviousWindow == null) return;
+            CurrentWindow.Close();
+            CurrentWindow.PreviousWindow.Show();
         }));
 
         ExitButton = CreateTopButton(AssetManager.GetImageAsset("Icons.Cross.png").Sprite, new(1090f, 40f), new Action(() =>

@@ -1,50 +1,46 @@
 ﻿using ChartManager.Data.Charts;
 using ChartManager.Managers;
+using ChartManager.Static;
 using ChartManager.UI.Extensions;
 using CustomAlbums.Data;
 using PopupLib.UI;
 using PopupLib.UI.Components;
 using PopupLib.UI.Windows.Abstract;
-using PopupLib.UI.Windows.Interfaces;
+using UnityEngine;
 
 namespace ChartManager.UI.Windows.InfoWindows;
 
 internal class SceneEggWindow : Window
 {
+    private ChartWindow ChartWindow => UIManager.ChartWindow;
     private InfoWindow InfoWindow => UIManager.InfoWindow;
-    private Chart CurrentChart => UIManager.ChartWindow.CurrentChart;
+    private Chart CurrentChart => ChartWindow.CurrentChart;
     private ChartInfo CurrentInfo => InfoWindow.CurrentInfo;
-    private Dictionary<ForumObject, SceneEgg.SceneEggs> ButtonsSceneEggs;
+    private readonly Dictionary<ForumObject, SceneEgg.SceneEggs> ButtonsSceneEggs;
 
-    private void OnSceneEggSelected(SceneEgg.SceneEggs sceneEgg)
+    internal override void Show()
     {
+        var curEgg = CurrentInfo.SceneEgg;
+        UpdateContent(Utils.GetNiceLine("Current Scene Egg", curEgg.ToString(), Palette.Pink1, Color.white));
+        UpdateBanner(ChartWindow.Banner);
+
+        base.Show();
+    }
+
+    private void OnSceneEggSelected(ForumObject button)
+    {
+        if (!ButtonsSceneEggs.TryGetValue(button, out var sceneEgg)) return;
+
         if (CurrentInfo != null)
         {
             CurrentInfo.SceneEgg = sceneEgg;
             CurrentInfo.SaveToTemp();
 
-            PopupUtils.ShowInfo($"Scene Egg set to {sceneEgg.ToString()}");
+            PopupUtils.ShowInfo($"Scene Egg set to {sceneEgg}");
         }
 
         Close();
         InfoWindow.Show();
-    }
-
-    internal override void OnClick(IListWindow _, int objectIndex)
-    {
-        if (CurrentInfo != null)
-        {
-            var button = Base.ForumObjects[objectIndex];
-            foreach (var (button_, sceneEgg) in ButtonsSceneEggs)
-            {
-                if (button_ == button)
-                {
-                    OnSceneEggSelected(sceneEgg);
-                    return;
-                }
-            }
-        }
-        base.OnClick(_, objectIndex);
     }
 
     internal override void OnShow(BaseWindow _)
@@ -64,12 +60,12 @@ internal class SceneEggWindow : Window
         foreach (var sceneEgg_ in Enum.GetValues(typeof(SceneEgg.SceneEggs)))
         {
             var sceneEgg = (SceneEgg.SceneEggs)sceneEgg_;
-            var button = AddButton(sceneEgg.ToString());
+            var button = AddButton(sceneEgg.ToString(), OnSceneEggSelected);
             ButtonsSceneEggs.Add(button, sceneEgg);
         }
     }
 
-    internal SceneEggWindow() : base("Scene Egg", null, true)
+    internal SceneEggWindow() : base("Scene Egg", null, UIManager.InfoWindow)
     {
         ButtonsSceneEggs = new();
     }

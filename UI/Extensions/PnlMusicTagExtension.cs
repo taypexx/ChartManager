@@ -81,11 +81,17 @@ internal static class PnlMusicTagSelectPatch
 [HarmonyPatch(typeof(PnlMusicTag), nameof(PnlMusicTag.Show))]
 internal static class PnlMusicTagShowPatch
 {
-    private static void Postfix() => PnlMusicTagExtension.Toggle(PnlMusicTagExtension.Modified);
+    private static void Postfix()
+    {
+        PnlMusicTagExtension.Toggle(PnlMusicTagExtension.Modified);
+    }
 }
 
 [HarmonyPatch(typeof(PnlMusicTag), nameof(PnlMusicTag.Close))]
 internal static class PnlMusicTagClosePatch
 {
-    private static void Postfix() => PnlMusicTagExtension.Modified = false;
+    private static void Postfix()
+    {
+        PnlMusicTagExtension.Modified = false;
+    }
 }

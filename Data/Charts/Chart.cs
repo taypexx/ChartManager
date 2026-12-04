@@ -15,20 +15,23 @@ internal class Chart
     private FileSystemWatcher MapWatcher;
     private FileSystemWatcher InfoWatcher;
 
-    internal Album Album;
+    internal Album Album { get; private set; }
     internal MusicInfo MusicInfo => GlobalDataBase.dbMusicTag.GetMusicInfoFromAll(Album.Uid);
 
-    internal ChartAssets Assets;
-    internal ChartInfo Info;
-    internal Dictionary<int, ChartMap> Maps;
-    internal ChartCinema? Cinema;
+    internal ChartAssets Assets { get; private set; }
+    internal ChartInfo Info { get; private set; }
+    internal Dictionary<int, ChartMap> Maps { get; private set; }
+    internal ChartCinema? Cinema { get; private set; }
     internal bool HasCinema => Cinema != null;
 
     private bool? OnWebsite;
     private string? WebsiteId;
-    internal bool? IsRanked;
+    internal bool? IsRanked { get; private set; }
 
     private DirectoryInfo TempFolder;
+    private bool HasTempHitsounds;
+    internal bool Edited { get; private set; }
+    private bool ListenToEdits;
 
     internal DirectoryInfo GetTempFolder()
     {
@@ -91,50 +94,109 @@ internal class Chart
 
     private void OnTempInfoUpdated(object sender, FileSystemEventArgs args)
     {
+        if (!ListenToEdits) return;
         Info.RefreshFromTemp();
+        Edited = true;
+
+        if (UIManager.InfoWindow.Base.Activated)
+        {
+            UIManager.InfoWindow.Refresh();
+        }
     }
 
     private void OnTempMapUpdated(object sender, FileSystemEventArgs args)
     {
+        if (!ListenToEdits) return;
         try
         {
             var map = Maps.Values.First(m => m.BmsName == args.Name);
             map.RefreshFromTemp();
+            Edited = true;
+
+            if (UIManager.MapWindow.Base.Activated)
+            {
+                UIManager.MapWindow.Refresh();
+            }
         }
         catch { }
     }
 
-    internal void RevertChanges()
+    internal ChartMap AddTempMap(byte difficulty)
     {
-        Info.RefreshFromAlbum();
+        if (Maps.ContainsKey(difficulty)) return null;
+
+        using var stream = Main.CurrentAssembly.GetManifestResourceStream($"{Main.ModName}.Assets.Template.map.bms");
+        if (stream == null) return null;
+
+        using var reader = new StreamReader(stream);
+        var templateData = reader.ReadToEnd();
+
+        templateData = templateData
+        .Replace("{NAME}", Info.Name)
+        .Replace("{AUTHOR}", Info.Author)
+        .Replace("{BPM}", Info.BPM)
+        .Replace("{LEVEL}", "?")
+        .Replace("{LEVELDESIGNER}", Info.LevelDesigners[0])
+        .Replace("{SCENE}", Utils.StringFromScene(Info.BaseScene))
+        .Replace("{DIFFICULTY}", Math.Clamp(difficulty, (byte)1, (byte)3).ToString())
+        .Replace("{NOTESPEED}", ((byte)Maps[2].InitialSpeed).ToString());
+
+        var map = new ChartMap(this, difficulty, true);
+        Maps.Add(difficulty, map);
+
+        WriteToTemp(map.BmsName, templateData, true);
+        map.RefreshFromTemp();
+
+        Info.Difficulties[difficulty] = "?";
+        Info.LevelDesigners[difficulty] = "?";
         Info.SaveToTemp();
 
-        foreach (var (_, map) in Maps)
+        Edited = true;
+        return map;
+    }
+
+    internal void RemoveTempMap(byte difficulty)
+    {
+        if (!Maps.TryGetValue(difficulty, out var map)) return;
+
+        if (difficulty == 2)
         {
-            map.RefreshFromAlbum();
-            map.SaveToTemp();
+            Log.Error($"Cannot remove map{difficulty}.bms!");
+            return;
         }
 
-        if (HasCinema)
-        {
-            Cinema.RefreshFromAlbum();
-            Cinema.SaveToTemp();
-        }
+        _ = Maps.Remove(difficulty);
+        DeleteFromTemp(map.BmsName);
+
+        Info.Difficulties[difficulty] = "0";
+        Info.LevelDesigners[difficulty] = Info.LevelDesigners[0];
+        Info.SaveToTemp();
+
+        Edited = true;
     }
 
     internal void SaveChanges()
     {
-        // NOTE: info must be pulled from the temp folder before saving so this save may not save anything at all
-
         // TODO: save assets
 
         Info.RefreshFromTemp();
         Info.SaveToAlbum();
 
-        foreach (var (_, map) in Maps)
+        for (byte diff = 1; diff <= 5; diff++)
         {
-            map.RefreshFromTemp();
-            map.SaveToAlbum();
+            if (Maps.TryGetValue(diff, out var map))
+            {
+                map.RefreshFromTemp();
+                map.SaveToAlbum();
+            }
+            else
+            {
+                var mapName = $"map{diff}.bms";
+                if (Album.HasFile(mapName))
+                {
+                    DeleteFromAlbum(mapName);
+                }
+            }
         }
 
         if (HasCinema)
@@ -142,16 +204,50 @@ internal class Chart
             Cinema.RefreshFromTemp();
             Cinema.SaveToAlbum();
         }
+
+        Edited = false;
     }
 
-    internal void Delete()
+    internal void RevertChanges()
     {
-        MainManager.RemoveChart(this);
-        File.Delete(Album.Path);
+        ListenToEdits = false;
+
+        Info.RefreshFromAlbum();
+        Info.SaveToTemp();
+
+        for (byte diff = 1; diff <= 5; diff++)
+        {
+            if (Album.HasFile($"map{diff}.bms"))
+            {
+                var map = Maps.ContainsKey(diff) ? Maps[diff] : AddTempMap(diff);
+                map.RefreshFromAlbum();
+                map.SaveToTemp();
+            }
+            else if (Maps.TryGetValue(diff, out var map))
+            {
+                RemoveTempMap(diff);
+            }
+        }
+
+        if (HasCinema)
+        {
+            Cinema.RefreshFromAlbum();
+            Cinema.SaveToTemp();
+        }
+
+        Edited = false;
+
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(2000);
+            Dispatcher.Do(() => { ListenToEdits = true; });
+        });
     }
 
-    private void CopyHitsounds()
+    internal void CopyHitsounds()
     {
+        if (HasTempHitsounds) return;
+
         foreach (var resourceName in Main.CurrentAssembly.GetManifestResourceNames().Where(n => n.StartsWith(HitsoundsPath)))
         {
             using var stream = Main.CurrentAssembly.GetManifestResourceStream(resourceName);
@@ -161,6 +257,8 @@ internal class Chart
             using var fileStream = new FileStream(path, FileMode.Create, FileAccess.Write);
             stream.CopyTo(fileStream);
         }
+
+        HasTempHitsounds = true;
     }
 
     internal string? GetFromTemp(string fileName)
@@ -177,12 +275,12 @@ internal class Chart
         return null;
     }
 
-    internal void WriteToTemp(string fileName, string data)
+    internal void WriteToTemp(string fileName, string data, bool createFile = false)
     {
         try
         {
             var path = Path.Combine(GetTempFolder().FullName, fileName);
-            if (!File.Exists(path))
+            if (!createFile && !File.Exists(path))
             {
                 throw new FileNotFoundException("File doesn't exist.");
             }
@@ -192,6 +290,24 @@ internal class Chart
         catch (Exception ex)
         {
             Log.Error($"Failed to write {fileName} to the {Album.AlbumName} temp folder: {ex}");
+        }
+    }
+
+    internal void DeleteFromTemp(string fileName)
+    {
+        try
+        {
+            var path = Path.Combine(GetTempFolder().FullName, fileName);
+            if (!File.Exists(path))
+            {
+                throw new FileNotFoundException("File doesn't exist.");
+            }
+
+            File.Delete(path);
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Failed to delete {fileName} from the {Album.AlbumName} temp folder: {ex}");
         }
     }
 
@@ -231,11 +347,11 @@ internal class Chart
         return null;
     }
 
-    internal void WriteToAlbum(string fileName, string data)
+    internal void WriteToAlbum(string fileName, string data, bool createEntry = false)
     {
         try
         {
-            if (!Album.HasFile(fileName))
+            if (!createEntry && !Album.HasFile(fileName))
             {
                 throw new FileNotFoundException("File doesn't exist.");
             }
@@ -269,7 +385,43 @@ internal class Chart
         }
     }
 
-    internal bool IsOnWebsite() => OnWebsite != null && (bool)OnWebsite;
+    internal void DeleteFromAlbum(string fileName)
+    {
+        try
+        {
+            switch (Album)
+            {
+                case ArchiveAlbum:
+                    using (var mdm = ZipFile.Open(Album.Path, ZipArchiveMode.Update))
+                    {
+                        mdm.GetEntry(fileName)?.Delete();
+                    }
+                    break;
+                case PackAlbum:
+                    using (var mdp = ZipFile.Open(Album.Path, ZipArchiveMode.Update))
+                    {
+                        using var mdm = Utils.GetNestedZip(mdp, ((PackAlbum)Album).PackAlbumName + ".mdm", ZipArchiveMode.Update);
+                        mdm.GetEntry(fileName)?.Delete();
+                    }
+                    break;
+                case FolderAlbum:
+                    var path = Path.Combine(Album.Path, fileName);
+                    File.Delete(path);
+                    break;
+                default:
+                    throw new Exception("Unknown album type.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Failed to delete {fileName} from the {Album.AlbumName}: {ex}");
+        }
+    }
+
+    internal bool IsOnWebsite()
+    {
+        return OnWebsite != null && (bool)OnWebsite;
+    }
 
     internal async Task<bool> IsOnWebsiteAsync(bool forceUpdate = true)
     {
@@ -302,7 +454,14 @@ internal class Chart
         }
     }
 
-    internal void Dispose() => MapWatcher?.Dispose();
+    internal void Delete()
+    {
+        InfoWatcher?.Dispose();
+        MapWatcher?.Dispose();
+        MainManager.RemoveChart(this);
+        GetTempFolder().Delete(true);
+        File.Delete(Album.Path);
+    }
 
     internal Chart(Album album)
     {
@@ -320,5 +479,9 @@ internal class Chart
         {
             Cinema = new(this);
         }
+
+        HasTempHitsounds = false;
+        Edited = false;
+        ListenToEdits = true;
     }
 }

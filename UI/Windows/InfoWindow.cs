@@ -2,13 +2,10 @@
 using ChartManager.Managers;
 using ChartManager.Static;
 using ChartManager.UI.Extensions;
-using ChartManager.UI.Windows.InfoWindows;
 using PopupLib.UI;
 using PopupLib.UI.Components;
 using PopupLib.UI.Windows;
 using PopupLib.UI.Windows.Abstract;
-using PopupLib.UI.Windows.Interfaces;
-using UnityEngine;
 
 namespace ChartManager.UI.Windows;
 
@@ -24,19 +21,14 @@ internal class InfoWindow : Window
     private ForumObject BPMButton;
     private ForumObject SceneButton;
     private ForumObject TagsButton;
-    private ForumObject MapsButton;
     private ForumObject HiddenButton;
     private ForumObject SceneEggButton;
     private ForumObject EditManuallyButton;
 
-    private InputWindow NameInput;
-    private InputWindow NameRomanizedInput;
-    private InputWindow AuthorInput;
-    private InputWindow BPMInput;
-
-    private SceneWindow SceneWindow;
-    private TagsWindow TagsWindow;
-    private SceneEggWindow SceneEggWindow;
+    private readonly InputWindow NameInput;
+    private readonly InputWindow NameRomanizedInput;
+    private readonly InputWindow AuthorInput;
+    private readonly InputWindow BPMInput;
 
     internal override void Show()
     {
@@ -51,9 +43,9 @@ internal class InfoWindow : Window
 
     private void OnNameInput(BaseWindow _)
     {
-        if (NameInput.Result != null && CurrentInfo != null)
+        if (!string.IsNullOrWhiteSpace(NameInput.Result) && CurrentInfo != null)
         {
-            CurrentInfo.Name = NameInput.Result;
+            CurrentInfo.Name = NameInput.Result?.Trim();
             CurrentInfo.SaveToTemp();
         }
         Show();
@@ -61,9 +53,9 @@ internal class InfoWindow : Window
 
     private void OnNameRomanizedInput(BaseWindow _)
     {
-        if (NameRomanizedInput.Result != null && CurrentInfo != null)
+        if (CurrentInfo != null)
         {
-            CurrentInfo.NameRomanized = NameRomanizedInput.Result;
+            CurrentInfo.NameRomanized = string.IsNullOrWhiteSpace(NameRomanizedInput.Result) ? null : (NameRomanizedInput.Result?.Trim());
             CurrentInfo.SaveToTemp();
         }
         Show();
@@ -71,9 +63,9 @@ internal class InfoWindow : Window
 
     private void OnAuthorInput(BaseWindow _)
     {
-        if (AuthorInput.Result != null && CurrentInfo != null)
+        if (!string.IsNullOrWhiteSpace(AuthorInput.Result) && CurrentInfo != null)
         {
-            CurrentInfo.Author = AuthorInput.Result;
+            CurrentInfo.Author = AuthorInput.Result?.Trim();
             CurrentInfo.SaveToTemp();
         }
         Show();
@@ -81,30 +73,19 @@ internal class InfoWindow : Window
 
     private void OnBPMInput(BaseWindow _)
     {
-        if (BPMInput.Result != null && CurrentInfo != null)
+        if (!string.IsNullOrWhiteSpace(BPMInput.Result) && CurrentInfo != null)
         {
-            CurrentInfo.BPM = BPMInput.Result;
+            CurrentInfo.BPM = BPMInput.Result?.Trim();
             CurrentInfo.SaveToTemp();
         }
         Show();
     }
 
-    internal override void OnClick(IListWindow _, int objectIndex)
+    private void OnManualEdit(ForumObject _)
     {
-        if (CurrentInfo != null)
-        {
-            var button = Base.ForumObjects[objectIndex];
-
-            if (button == EditManuallyButton)
-            {
-                PopupUtils.ShowInfo("Opening info.json...");
-                Utils.StartProcess(Path.Combine(CurrentChart.GetTempFolder().FullName, "info.json"));
-                ChartWindow.EditSaved = false;
-                Refresh();
-                return;
-            }
-        }
-        base.OnClick(_, objectIndex);
+        PopupUtils.ShowInfo("Opening info.json...");
+        SystemManager.StartProcess(Path.Combine(CurrentChart.GetTempFolder().FullName, "info.json"));
+        return;
     }
 
     internal override void OnShow(BaseWindow _)
@@ -125,16 +106,15 @@ internal class InfoWindow : Window
         NameRomanizedButton = AddButton("Name Romanized", NameRomanizedInput);
         AuthorButton = AddButton("Author", AuthorInput);
         BPMButton = AddButton("BPM", BPMInput);
-        SceneButton = AddButton("Scene", SceneWindow);
-        TagsButton = AddButton("Tags", TagsWindow);
-        MapsButton = AddButton("Manage Maps");
-        HiddenButton = AddButton("Hidden Settings");
-        SceneEggButton = AddButton("Scene Egg");
+        SceneButton = AddButton("Scene", UIManager.SceneWindow);
+        TagsButton = AddButton("Tags", UIManager.TagsWindow);
+        HiddenButton = AddButton("Hidden Settings", UIManager.HiddenSettingsWindow);
+        SceneEggButton = AddButton("Scene Egg", UIManager.SceneEggWindow);
 
-        EditManuallyButton = AddButton($"<color={Utils.ColorToHex(Color.white)}>< Edit manually ></color>");
+        EditManuallyButton = AddButton(Utils.PaintText("< Edit manually >", Palette.Yellow1), OnManualEdit);
     }
 
-    internal InfoWindow() : base("Info", null, true)
+    internal InfoWindow() : base("Info", null, UIManager.ChartWindow)
     {
         NameInput = new() { AutoReset = true };
         NameRomanizedInput = new() { AutoReset = true };
@@ -145,13 +125,5 @@ internal class InfoWindow : Window
         NameRomanizedInput.OnCompletion += OnNameRomanizedInput;
         AuthorInput.OnCompletion += OnAuthorInput;
         BPMInput.OnCompletion += OnBPMInput;
-
-        SceneWindow = new();
-        SceneWindow.CreateButtons();
-
-        TagsWindow = new();
-
-        SceneEggWindow = new();
-        SceneEggWindow.CreateButtons();
     }
 }

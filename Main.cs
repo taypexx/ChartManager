@@ -8,7 +8,7 @@ namespace ChartManager;
 public class Main : MelonMod
 {
     public const string ModName = "ChartManager";
-    public const string ModDescription = "A mod that lets you find, delete and create charts through muse dash.";
+    public const string ModDescription = "Find, create and delete charts through muse dash.";
     public const string Version = "1.0.0";
     public const string Author = "taypexx";
     private static readonly string[] Dependencies = { "CustomAlbums", "LocalizeLib", "PopupLib" };
@@ -34,9 +34,6 @@ public class Main : MelonMod
     {
         AssetManager.Init();
         UIManager.BuildWindows();
-
-        // Creating infos after all albums were loaded
-        MainManager.InitCharts();
     }
 
     public override void OnInitializeMelon()
@@ -53,7 +50,13 @@ public class Main : MelonMod
         SystemManager.Init();
     }
 
-    public override void OnUpdate() => Dispatcher.Update();
+    public override void OnUpdate()
+    {
+        Dispatcher.Update();
+    }
 
-    public override void OnDeinitializeMelon() => SystemManager.Cleanup();
+    public override void OnDeinitializeMelon()
+    {
+        SystemManager.Cleanup();
+    }
 }

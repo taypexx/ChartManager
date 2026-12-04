@@ -1,4 +1,6 @@
-﻿using System.IO.Compression;
+﻿using ChartManager.Static;
+using System.Diagnostics;
+using System.IO.Compression;
 using System.Windows.Forms;
 
 namespace ChartManager.Managers;
@@ -34,12 +36,16 @@ internal static class SystemManager
 
     internal static void WriteToZip(ZipArchive zip, string fileName, string data)
     {
-        var entry = zip.GetEntry(fileName);
-        using var writer = new StreamWriter(entry.Open());
+        var oldEntry = zip.GetEntry(fileName);
+        oldEntry?.Delete();
+
+        var newEntry = zip.CreateEntry(fileName);
+
+        using var writer = new StreamWriter(newEntry.Open());
         writer.Write(data);
     }
 
-    internal static string? SelectFile(FormatGroup[] formats)
+    internal static string? SelectFile(FormatGroup[] formats, string title = "Select a file")
     {
         using var dialog = new OpenFileDialog();
         var filter = string.Empty;
@@ -49,13 +55,47 @@ internal static class SystemManager
             if (i < formats.Length - 1) filter += "|";
         }
 
-        dialog.Title = "Select a file";
+        dialog.Title = title;
         dialog.Filter = filter;
 
         return dialog.ShowDialog() == DialogResult.OK ? dialog.FileName : null;
     }
 
-    internal static void Init() => MainDirectory = Directory.CreateDirectory("UserData/" + Main.ModName);
+    public static void StartProcess(string fileName)
+    {
+        try
+        {
+            _ = Process.Start(new ProcessStartInfo()
+            {
+                FileName = fileName,
+                UseShellExecute = true
+            });
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Failed to start the process {fileName}: {ex.Message}");
+        }
+    }
 
-    internal static void Cleanup() => MainDirectory.Delete(recursive: true);
+    public static void StartProcess(string process, string args)
+    {
+        try
+        {
+            _ = Process.Start(process, args);
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Failed to start the process {process} {args}: {ex.Message}");
+        }
+    }
+
+    internal static void Init()
+    {
+        MainDirectory = Directory.CreateDirectory("UserData/" + Main.ModName);
+    }
+
+    internal static void Cleanup()
+    {
+        MainDirectory.Delete(recursive: true);
+    }
 }
