@@ -10,7 +10,7 @@ internal class ChartCinema
     private const string DefaultFileName = "video.mp4";
     private const float DefaultOpacity = 0.5f;
 
-    internal Chart Chart;
+    internal readonly Chart Chart;
     internal string FileName;
     internal float Opacity;
     internal byte[] Difficulties;

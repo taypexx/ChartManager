@@ -144,7 +144,7 @@ internal class Chart
         var map = new ChartMap(this, difficulty, true);
         Maps.Add(difficulty, map);
 
-        WriteToTemp(map.BmsName, templateData, true);
+        WriteToTemp(map.BmsName, templateData);
         map.RefreshFromTemp();
 
         Info.Difficulties[difficulty] = "?";
@@ -167,6 +167,7 @@ internal class Chart
 
         _ = Maps.Remove(difficulty);
         DeleteFromTemp(map.BmsName);
+        DeleteFromTemp(map.TalkName);
 
         Info.Difficulties[difficulty] = "0";
         Info.LevelDesigners[difficulty] = Info.LevelDesigners[0];
@@ -177,8 +178,7 @@ internal class Chart
 
     internal void SaveChanges()
     {
-        Assets.RefreshFromTemp();
-        Assets.SaveToAlbum();
+        Assets.FromTempToAlbum();
 
         Info.RefreshFromTemp();
         Info.SaveToAlbum();
@@ -213,8 +213,7 @@ internal class Chart
     {
         ListenToEdits = false;
 
-        Assets.RefreshFromAlbum();
-        Assets.SaveToTemp();
+        Assets.FromAlbumToTemp();
 
         Info.RefreshFromAlbum();
         Info.SaveToTemp();
@@ -265,7 +264,7 @@ internal class Chart
         HasTempHitsounds = true;
     }
 
-    internal string? GetFromTemp(string fileName)
+    internal string? GetFromTemp(string fileName, bool silent = false)
     {
         try
         {
@@ -274,21 +273,16 @@ internal class Chart
         }
         catch (Exception ex)
         {
-            Log.Error($"Failed to get {fileName} from the {Album.AlbumName} temp folder: {ex}");
+            if (!silent) Log.Error($"Failed to get {fileName} from the {Album.AlbumName} temp folder: {ex}");
         }
         return null;
     }
 
-    internal void WriteToTemp(string fileName, string data, bool createFile = false)
+    internal void WriteToTemp(string fileName, string data)
     {
         try
         {
             var path = Path.Combine(GetTempFolder().FullName, fileName);
-            if (!createFile && !File.Exists(path))
-            {
-                throw new FileNotFoundException("File doesn't exist.");
-            }
-
             File.WriteAllText(path, data);
         }
         catch (Exception ex)
@@ -297,7 +291,7 @@ internal class Chart
         }
     }
 
-    internal void DeleteFromTemp(string fileName)
+    internal void DeleteFromTemp(string fileName, bool silent = false)
     {
         try
         {
@@ -311,11 +305,11 @@ internal class Chart
         }
         catch (Exception ex)
         {
-            Log.Error($"Failed to delete {fileName} from the {Album.AlbumName} temp folder: {ex}");
+            if (!silent) Log.Error($"Failed to delete {fileName} from the {Album.AlbumName} temp folder: {ex}");
         }
     }
 
-    internal string? GetFromAlbum(string fileName)
+    internal string? GetFromAlbum(string fileName, bool silent = false)
     {
         if (Album == null) return null;
         try
@@ -347,21 +341,16 @@ internal class Chart
         }
         catch (Exception ex)
         {
-            Log.Error($"Failed to write {fileName} to the {Album.AlbumName}: {ex}");
+            if (!silent) Log.Error($"Failed to get {fileName} to the {Album.AlbumName}: {ex}");
         }
         return null;
     }
 
-    internal void WriteToAlbum(string fileName, string data, bool createEntry = false)
+    internal void WriteToAlbum(string fileName, string data)
     {
         if (Album == null) return;
         try
         {
-            if (!createEntry && !Album.HasFile(fileName))
-            {
-                throw new FileNotFoundException("File doesn't exist.");
-            }
-
             switch (Album)
             {
                 case ArchiveAlbum:
@@ -391,7 +380,7 @@ internal class Chart
         }
     }
 
-    internal void DeleteFromAlbum(string fileName)
+    internal void DeleteFromAlbum(string fileName, bool silent = false)
     {
         if (Album == null) return;
         try
@@ -421,7 +410,7 @@ internal class Chart
         }
         catch (Exception ex)
         {
-            Log.Error($"Failed to delete {fileName} from the {Album.AlbumName}: {ex}");
+            if (!silent) Log.Error($"Failed to delete {fileName} from the {Album.AlbumName}: {ex}");
         }
     }
 

@@ -5,9 +5,11 @@ namespace ChartManager.Data.Charts;
 
 internal class ChartMap
 {
-    internal Chart Chart;
+    internal readonly Chart Chart;
     internal string BmsData;
+    internal string? TalkData;
     internal string BmsName => $"map{Difficulty}.bms";
+    internal string TalkName => $"map{Difficulty}.talk";
     internal byte Difficulty;
     internal string Level => Chart.Info.Difficulties[Difficulty];
     internal string LevelDesigner => Chart.Info.LevelDesigners[Difficulty];
@@ -61,6 +63,8 @@ internal class ChartMap
         {
             BmsData = Chart.GetFromTemp(BmsName);
             RefreshExtra();
+
+            TalkData = Chart.GetFromTemp(TalkName, true);
         }
         catch (Exception ex)
         {
@@ -74,6 +78,8 @@ internal class ChartMap
         {
             BmsData = Chart.GetFromAlbum(BmsName);
             RefreshExtra();
+
+            TalkData = Chart.GetFromAlbum(TalkName, true);
         }
         catch (Exception ex)
         {
@@ -85,7 +91,12 @@ internal class ChartMap
     {
         try
         {
-            Chart.WriteToTemp(BmsName, BmsData, true);
+            Chart.WriteToTemp(BmsName, BmsData);
+
+            if (TalkData != null)
+            {
+                Chart.WriteToTemp(TalkName, TalkData);
+            }
         }
         catch (Exception ex)
         {
@@ -97,7 +108,12 @@ internal class ChartMap
     {
         try
         {
-            Chart.WriteToAlbum(BmsName, BmsData, true);
+            Chart.WriteToAlbum(BmsName, BmsData);
+
+            if (TalkData != null)
+            {
+                Chart.WriteToAlbum(TalkName, TalkData);
+            }
         }
         catch (Exception ex)
         {

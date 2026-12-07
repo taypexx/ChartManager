@@ -12,7 +12,7 @@ internal class ChartInfo
     private const string Placeholder = "Unknown";
     private const string HiddenPlaceholder = "Hidden difficulty!";
 
-    internal Chart Chart;
+    internal readonly Chart Chart;
     internal string Name;
     internal string? NameRomanized;
     internal string Author;

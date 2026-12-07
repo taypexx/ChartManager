@@ -1,6 +1,4 @@
-﻿using UnityEngine;
-
-namespace ChartManager.Data.Charts;
+﻿namespace ChartManager.Data.Charts;
 
 internal class ChartAssets
 {
@@ -8,39 +6,78 @@ internal class ChartAssets
     private static readonly string[] DemoFiles = { "demo.ogg", "demo.mp3" };
     private static readonly string[] MusicFiles = { "music.ogg", "music.mp3" };
 
-    internal Chart Chart;
-    internal Sprite Cover;
-    internal AudioClip Demo;
-    internal AudioClip Music;
+    internal readonly Chart Chart;
 
-    internal void RefreshFromTemp()
+    internal void FromAlbumToTemp()
     {
+        if (Chart.Album == null) return;
 
+        // Cover
+        var cover = Chart.GetFromAlbum(CoverFile);
+        if (cover != null)
+        {
+            Chart.WriteToTemp(CoverFile, cover);
+        }
+
+        // Demo
+        foreach (var demoFile in DemoFiles)
+        {
+            var demo = Chart.GetFromAlbum(demoFile, true);
+            if (demo != null)
+            {
+                Chart.WriteToTemp(demoFile, demo);
+                break;
+            }
+        }
+
+        // Music
+        foreach (var musicFile in MusicFiles)
+        {
+            var music = Chart.GetFromAlbum(musicFile, true);
+            if (music != null)
+            {
+                Chart.WriteToTemp(musicFile, music);
+                break;
+            }
+        }
     }
 
-    internal void RefreshFromAlbum()
+    internal void FromTempToAlbum()
     {
-        var album = Chart.Album;
-        if (album == null) return;
+        if (Chart.Album == null) return;
 
-        Cover = album.Cover;
-        Demo = album.Demo;
-        Music = album.Music;
-    }
+        // Cover
+        var cover = Chart.GetFromTemp(CoverFile);
+        if (cover != null)
+        {
+            Chart.WriteToAlbum(CoverFile, cover);
+        }
 
-    internal void SaveToTemp()
-    {
+        // Demo
+        foreach (var demoFile in DemoFiles)
+        {
+            var demo = Chart.GetFromTemp(demoFile, true);
+            if (demo != null)
+            {
+                Chart.WriteToAlbum(demoFile, demo);
+                break;
+            }
+        }
 
-    }
-
-    internal void SaveToAlbum()
-    {
-        
+        // Music
+        foreach (var musicFile in MusicFiles)
+        {
+            var music = Chart.GetFromTemp(musicFile, true);
+            if (music != null)
+            {
+                Chart.WriteToAlbum(musicFile, music);
+                break;
+            }
+        }
     }
 
     internal ChartAssets(Chart chart)
     {
         Chart = chart;
-        RefreshFromAlbum();
     }
 }
