@@ -1,12 +1,35 @@
-﻿namespace ChartManager.Data.Charts;
+﻿using UnityEngine;
 
-internal class ChartAssets
+namespace ChartManager.Data.Charts;
+
+internal sealed class ChartAssets
 {
     private const string CoverFile = "cover.png";
     private static readonly string[] DemoFiles = { "demo.ogg", "demo.mp3" };
     private static readonly string[] MusicFiles = { "music.ogg", "music.mp3" };
 
     internal readonly Chart Chart;
+
+    internal Sprite? AlbumCover => Chart.Album == null ? null : Chart.Album.Cover;
+    private Sprite? Cover;
+    internal Sprite? GetCover()
+    {
+        return Cover == null ? AlbumCover : Cover;
+    }
+
+    internal AudioClip? AlbumDemo => Chart.Album == null ? null : Chart.Album.Demo;
+    private AudioClip? Demo;
+    internal AudioClip? GetDemo()
+    {
+        return Demo == null ? AlbumDemo : Demo;
+    }
+
+    internal AudioClip? AlbumMusic => Chart.Album == null ? null : Chart.Album.Music;
+    private AudioClip? Music;
+    internal AudioClip? GetMusic()
+    {
+        return Music == null ? AlbumMusic : Music;
+    }
 
     internal void FromAlbumToTemp()
     {

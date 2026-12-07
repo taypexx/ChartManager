@@ -10,10 +10,10 @@ using UnityEngine;
 
 namespace ChartManager.UI.Windows.InfoWindows;
 
-internal class TagsWindow : Window
+internal sealed class TagsWindow : Window
 {
-    private Chart CurrentChart => UIManager.ChartWindow.CurrentChart;
-    private ChartInfo CurrentInfo => UIManager.InfoWindow.CurrentInfo;
+    private Chart? CurrentChart => UIManager.ChartWindow.CurrentChart;
+    private ChartInfo? CurrentInfo => UIManager.InfoWindow.CurrentInfo;
     private readonly Dictionary<ForumObject, int> ButtonsTagIndexes;
 
     private ForumObject AddTagButton;
@@ -62,7 +62,7 @@ internal class TagsWindow : Window
 
     internal override void OnShow(BaseWindow _)
     {
-        BulletinExtension.ToggleCover(true, CurrentChart.Assets.Cover);
+        BulletinExtension.ToggleCover(true, CurrentChart.Assets.GetCover());
         base.OnShow(_);
     }
 

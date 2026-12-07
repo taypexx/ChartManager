@@ -7,10 +7,10 @@ using PopupLib.UI.Windows.Abstract;
 
 namespace ChartManager.UI.Windows;
 
-internal class MapsWindow : Window
+internal sealed class MapsWindow : Window
 {
     private ChartWindow ChartWindow => UIManager.ChartWindow;
-    internal Chart CurrentChart => ChartWindow.CurrentChart;
+    internal Chart? CurrentChart => ChartWindow.CurrentChart;
     private readonly Dictionary<ForumObject, ChartMap> ButtonsMaps;
     private readonly Dictionary<ForumObject, byte> AddButtonsDifficulties;
 
@@ -52,7 +52,7 @@ internal class MapsWindow : Window
 
     internal override void OnShow(BaseWindow _)
     {
-        BulletinExtension.ToggleCover(true, CurrentChart.Assets.Cover);
+        BulletinExtension.ToggleCover(true, CurrentChart.Assets.GetCover());
         base.OnShow(_);
     }
 

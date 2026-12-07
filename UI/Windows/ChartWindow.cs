@@ -11,7 +11,7 @@ using PopupLib.UI.Windows.Interfaces;
 
 namespace ChartManager.UI.Windows;
 
-internal class ChartWindow : Window
+internal sealed class ChartWindow : Window
 {
     private ForumObject AssetsButton;
     private ForumObject InfoButton;
@@ -30,7 +30,7 @@ internal class ChartWindow : Window
     private readonly Confirmation RevertConfirmation;
     private readonly Confirmation DeleteConfirmation;
 
-    internal Chart CurrentChart { get; private set; }
+    internal Chart? CurrentChart { get; private set; }
 
     internal override void Show()
     {
@@ -103,7 +103,7 @@ internal class ChartWindow : Window
 
     internal override void OnShow(BaseWindow _)
     {
-        BulletinExtension.ToggleCover(true, CurrentChart.Assets.Cover);
+        BulletinExtension.ToggleCover(true, CurrentChart.Assets.GetCover());
         base.OnShow(_);
     }
 

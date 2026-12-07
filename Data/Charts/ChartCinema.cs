@@ -4,7 +4,7 @@ using System.Text.Json.Nodes;
 
 namespace ChartManager.Data.Charts;
 
-internal class ChartCinema
+internal sealed class ChartCinema
 {
     private const string CinemaFile = "cinema.json";
     private const string DefaultFileName = "video.mp4";

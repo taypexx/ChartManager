@@ -14,16 +14,16 @@ internal static class UIManager
     internal static PnlStage PnlStage => GameObject.Find("UI/Standerd/PnlStage").GetComponent<PnlStage>();
 
     internal static ChartWindow ChartWindow;
-    internal static MapsWindow MapsWindow;
-    internal static MapWindow MapWindow;
+    internal static AssetsWindow AssetsWindow;
     internal static InfoWindow InfoWindow;
     internal static SceneWindow SceneWindow;
     internal static TagsWindow TagsWindow;
+    internal static SceneEggWindow SceneEggWindow;
     internal static HiddenSettingsWindow HiddenSettingsWindow;
     internal static HiddenUnlockMethodWindow HiddenUnlockMethodWindow;
     internal static HiddenUnlockTypeWindow HiddenUnlockTypeWindow;
-
-    internal static SceneEggWindow SceneEggWindow;
+    internal static MapsWindow MapsWindow;
+    internal static MapWindow MapWindow;
 
     /// <summary>
     /// Loads the UI when the main UI scene loads.
@@ -37,22 +37,31 @@ internal static class UIManager
     internal static void BuildWindows()
     {
         ChartWindow = new();
-        MapsWindow = new();
-        MapWindow = new();
+
+        AssetsWindow = new();
+
         InfoWindow = new();
         SceneWindow = new();
         TagsWindow = new();
+        SceneEggWindow = new();
+
         HiddenSettingsWindow = new();
         HiddenUnlockMethodWindow = new();
         HiddenUnlockTypeWindow = new();
-        SceneEggWindow = new();
 
-        MapWindow.CreateButtons();
+        MapsWindow = new();
+        MapWindow = new();
+
+        AssetsWindow.CreateButtons();
+
         InfoWindow.CreateButtons();
         SceneWindow.CreateButtons();
+        SceneEggWindow.CreateButtons();
+
         HiddenSettingsWindow.CreateButtons();
         HiddenUnlockMethodWindow.CreateButtons();
         HiddenUnlockTypeWindow.CreateButtons();
-        SceneEggWindow.CreateButtons();
+
+        MapWindow.CreateButtons();
     }
 }

@@ -9,12 +9,12 @@ using PopupLib.UI.Windows.Abstract;
 
 namespace ChartManager.UI.Windows;
 
-internal class MapWindow : Window
+internal sealed class MapWindow : Window
 {
     private ChartWindow ChartWindow => UIManager.ChartWindow;
-    private Chart CurrentChart => ChartWindow.CurrentChart;
-    private ChartInfo CurrentInfo => CurrentChart.Info;
-    private ChartMap CurrentMap;
+    private Chart? CurrentChart => ChartWindow.CurrentChart;
+    private ChartInfo? CurrentInfo => CurrentChart?.Info;
+    private ChartMap? CurrentMap;
 
     private ForumObject DifficultyButton;
     private ForumObject LevelDesignerButton;
@@ -104,7 +104,7 @@ internal class MapWindow : Window
 
     internal override void OnShow(BaseWindow _)
     {
-        BulletinExtension.ToggleCover(true, CurrentChart.Assets.Cover);
+        BulletinExtension.ToggleCover(true, CurrentChart.Assets.GetCover());
         base.OnShow(_);
     }
 

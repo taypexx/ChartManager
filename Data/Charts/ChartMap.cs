@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace ChartManager.Data.Charts;
 
-internal class ChartMap
+internal sealed class ChartMap
 {
     internal readonly Chart Chart;
     internal string BmsData;

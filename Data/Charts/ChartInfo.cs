@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace ChartManager.Data.Charts;
 
-internal class ChartInfo
+internal sealed class ChartInfo
 {
     private const string InfoFile = "info.json";
     private const string Placeholder = "Unknown";

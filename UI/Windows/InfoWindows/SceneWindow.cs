@@ -9,12 +9,12 @@ using UnityEngine;
 
 namespace ChartManager.UI.Windows.InfoWindows;
 
-internal class SceneWindow : Window
+internal sealed class SceneWindow : Window
 {
     private ChartWindow ChartWindow => UIManager.ChartWindow;
     private InfoWindow InfoWindow => UIManager.InfoWindow;
-    private Chart CurrentChart => ChartWindow.CurrentChart;
-    private ChartInfo CurrentInfo => InfoWindow.CurrentInfo;
+    private Chart? CurrentChart => ChartWindow.CurrentChart;
+    private ChartInfo? CurrentInfo => InfoWindow.CurrentInfo;
     private readonly Dictionary<ForumObject, Scene> ButtonsScenes;
 
     internal override void Show()
@@ -45,7 +45,7 @@ internal class SceneWindow : Window
 
     internal override void OnShow(BaseWindow _)
     {
-        BulletinExtension.ToggleCover(true, CurrentChart.Assets.Cover);
+        BulletinExtension.ToggleCover(true, CurrentChart.Assets.GetCover());
         base.OnShow(_);
     }
 

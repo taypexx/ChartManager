@@ -9,11 +9,11 @@ using PopupLib.UI.Windows.Abstract;
 
 namespace ChartManager.UI.Windows;
 
-internal class InfoWindow : Window
+internal sealed class InfoWindow : Window
 {
     private ChartWindow ChartWindow => UIManager.ChartWindow;
-    private Chart CurrentChart => ChartWindow.CurrentChart;
-    internal ChartInfo CurrentInfo => CurrentChart?.Info;
+    private Chart? CurrentChart => ChartWindow.CurrentChart;
+    internal ChartInfo? CurrentInfo => CurrentChart?.Info;
 
     private ForumObject NameButton;
     private ForumObject NameRomanizedButton;
@@ -90,7 +90,7 @@ internal class InfoWindow : Window
 
     internal override void OnShow(BaseWindow _)
     {
-        BulletinExtension.ToggleCover(true, CurrentChart.Assets.Cover);
+        BulletinExtension.ToggleCover(true, CurrentChart.Assets.GetCover());
         base.OnShow(_);
     }
 

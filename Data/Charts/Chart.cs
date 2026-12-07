@@ -9,7 +9,7 @@ using System.Text.Json;
 
 namespace ChartManager.Data.Charts;
 
-internal class Chart
+internal sealed class Chart
 {
     private const string HitsoundsPath = $"{Main.ModName}.Assets.Template.WAVs.";
     private FileSystemWatcher MapWatcher;
