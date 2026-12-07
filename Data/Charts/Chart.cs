@@ -177,7 +177,8 @@ internal class Chart
 
     internal void SaveChanges()
     {
-        // TODO: save assets
+        Assets.RefreshFromTemp();
+        Assets.SaveToAlbum();
 
         Info.RefreshFromTemp();
         Info.SaveToAlbum();
@@ -211,6 +212,9 @@ internal class Chart
     internal void RevertChanges()
     {
         ListenToEdits = false;
+
+        Assets.RefreshFromAlbum();
+        Assets.SaveToTemp();
 
         Info.RefreshFromAlbum();
         Info.SaveToTemp();
@@ -313,6 +317,7 @@ internal class Chart
 
     internal string? GetFromAlbum(string fileName)
     {
+        if (Album == null) return null;
         try
         {
             if (!Album.HasFile(fileName))
@@ -349,6 +354,7 @@ internal class Chart
 
     internal void WriteToAlbum(string fileName, string data, bool createEntry = false)
     {
+        if (Album == null) return;
         try
         {
             if (!createEntry && !Album.HasFile(fileName))
@@ -387,6 +393,7 @@ internal class Chart
 
     internal void DeleteFromAlbum(string fileName)
     {
+        if (Album == null) return;
         try
         {
             switch (Album)
@@ -458,8 +465,10 @@ internal class Chart
     {
         InfoWatcher?.Dispose();
         MapWatcher?.Dispose();
+
         MainManager.RemoveChart(this);
         GetTempFolder().Delete(true);
+
         File.Delete(Album.Path);
     }
 
@@ -479,6 +488,17 @@ internal class Chart
         {
             Cinema = new(this);
         }
+
+        HasTempHitsounds = false;
+        Edited = false;
+        ListenToEdits = true;
+    }
+
+    internal Chart()
+    {
+        Assets = new(this);
+        Info = new(this);
+        Maps = new();
 
         HasTempHitsounds = false;
         Edited = false;

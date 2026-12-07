@@ -37,7 +37,8 @@ internal static class MainManager
             tries++;
         }
 
-        
+        var newChart = new Chart();
+
     }
 
     internal static void ToMDMChart(Chart chart)
@@ -49,17 +50,16 @@ internal static class MainManager
             return;
         }
 
-        var defName = Path.GetFileNameWithoutExtension(oldAlbum.Path);
-        var name = defName;
+        var defPath = Path.Combine(AlbumManager.SearchPath, Path.GetFileNameWithoutExtension(oldAlbum.Path));
+        var path = defPath;
         var tries = 1;
 
-        while (File.Exists(Path.Combine(AlbumManager.SearchPath, $"{name}.mdm")))
+        while (File.Exists(path + ".mdm"))
         {
-            name = $"{defName} ({tries})";
+            path = $"{defPath} ({tries})";
             tries++;
         }
-
-        var path = Path.Combine(AlbumManager.SearchPath, $"{name}.mdm");   
+        path += ".mdm";
         
 
     }

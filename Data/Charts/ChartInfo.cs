@@ -211,6 +211,7 @@ internal class ChartInfo
         try
         {
             var json = Chart.GetFromTemp(InfoFile);
+            if (json == null) return;
             RefreshFromJson(json);
         }
         catch (Exception ex)
@@ -224,6 +225,7 @@ internal class ChartInfo
         try
         {
             var json = Chart.GetFromAlbum(InfoFile);
+            if (json == null) return;
             RefreshFromJson(json);
         }
         catch (Exception ex)
