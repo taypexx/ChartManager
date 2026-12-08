@@ -10,6 +10,7 @@ using PopupLib.UI;
 using PopupLib.UI.Windows;
 using System.IO.Compression;
 using System.Reflection;
+using System.Security;
 
 namespace ChartManager.Managers;
 
@@ -17,6 +18,9 @@ internal static class MainManager
 {
     internal static Dictionary<string, Chart> Charts = new();
     internal static string CurrentUid => GlobalDataBase.dbMusicTag.CurMusicInfo().uid;
+
+    // TODO: Remove later
+    private static MessageWindow RestartMessage = new(new("Done. Restart Muse Dash to access the chart.")) { AutoReset = true };
 
     internal static void ToFolderChart(Chart chart)
     {
@@ -37,8 +41,53 @@ internal static class MainManager
             tries++;
         }
 
-        var newChart = new Chart();
+        var success = true;
+        PnlCloudExtension.Start("Converting...");
 
+        Task.Run(async () =>
+        {
+            try
+            {
+                DirectoryInfo folder = null;
+                Dispatcher.Do(() =>
+                {
+                    try
+                    {
+                        var tempPath = Path.Combine(SystemManager.TempDirectory.FullName, oldAlbum.AlbumName);
+                        folder = SystemManager.CopyDirectoryRecursively(chart.GetTempFolder().FullName, tempPath);
+
+                        chart.Delete();
+                    }
+                    catch (Exception ex)
+                    {
+                        success = false;
+                        Log.Error("Failed to convert MDM to a folder", ex);
+                    }
+                });
+
+                await Task.Delay(1500);
+
+                if (folder != null)
+                {
+                    folder.MoveTo(path);
+                    // HotReloadManaget.AlbumsToAdd.Enqueue(path)...
+                }
+            }
+            catch (Exception ex)
+            {
+                success = false;
+                Log.Error("Failed to convert MDM to a folder", ex);
+            }
+
+            Dispatcher.Do(() =>
+            {
+                PnlCloudExtension.Finish(success);
+                if (success)
+                    RestartMessage.Show();
+                else
+                    PopupUtils.ShowInfo("Failed to convert the chart");
+            });
+        });
     }
 
     internal static void ToMDMChart(Chart chart)
@@ -60,8 +109,52 @@ internal static class MainManager
             tries++;
         }
         path += ".mdm";
-        
 
+        var success = true;
+        PnlCloudExtension.Start("Converting...");
+
+        Task.Run(async () => 
+        {
+            try
+            {
+                string tempPath = null;
+                Dispatcher.Do(() =>
+                {
+                    try
+                    {
+                        tempPath = Path.Combine(SystemManager.TempDirectory.FullName, $"{oldAlbum.AlbumName}.mdm");
+                        ZipFile.CreateFromDirectory(chart.GetTempFolder().FullName, tempPath, CompressionLevel.NoCompression, includeBaseDirectory: false);
+
+                        chart.Delete();
+                        // HotReloadManaget.AlbumsToRemove.Enqueue(path)...
+                    }
+                    catch (Exception ex)
+                    {
+                        success = false;
+                        Log.Error("Failed to convert folder to an MDM", ex);
+                    }
+                });
+
+                await Task.Delay(1500);
+
+                if (tempPath != null) 
+                    File.Move(tempPath, path, overwrite: true);
+            }
+            catch (Exception ex)
+            {
+                success = false;
+                Log.Error("Failed to convert folder to an MDM", ex);
+            }
+
+            Dispatcher.Do(() =>
+            {
+                PnlCloudExtension.Finish(success);
+                if (success)
+                    RestartMessage.Show();
+                else
+                    PopupUtils.ShowInfo("Failed to convert the chart");
+            });
+        });
     }
 
     internal static Chart? GetChart(string uid)
@@ -78,7 +171,7 @@ internal static class MainManager
         }
         catch (Exception ex)
         {
-            Log.Error($"Failed to initialize the info for {album.AlbumName}: {ex}");
+            Log.Error($"Failed to initialize the info for {album.AlbumName}", ex);
         }
     }
 

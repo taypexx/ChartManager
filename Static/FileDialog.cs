@@ -1,6 +1,7 @@
 ﻿using ChartManager.Managers;
 using Il2CppSystem.IO;
 using MelonLoader;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -14,17 +15,36 @@ internal enum FormatGroup
 
 internal static class FileDialog
 {
+    private static IntPtr CurrentWindowHandle => Process.GetCurrentProcess().MainWindowHandle;
+
     private static readonly Dictionary<FormatGroup, string> FormatGroupDescriptions = new()
     {
-        [FormatGroup.All] = "Chart files (cover.png\0demo.ogg\0demo.mp3\0music.ogg\0music.mp3\0map?.bms\0info.json\0map?.talk\0cinema.json\0*.mp4)\0cover.png\0demo.ogg\0demo.mp3\0music.ogg\0music.mp3\0map?.bms\0info.json\0map?.talk\0cinema.json\0*.mp4",
-        [FormatGroup.Cover] = "Cover file (cover.png)\0cover.png",
-        [FormatGroup.Demo] = "Demo file (demo.ogg\0demo.mp3)\0demo.ogg\0demo.mp3",
-        [FormatGroup.Music] = "Music file (music.ogg\0music.mp3)\0music.ogg\0music.mp3",
-        [FormatGroup.Map] = "Map file (map?.bms)\0map?.bms",
-        [FormatGroup.Info] = "Info file (info.json)\0info.json",
-        [FormatGroup.Talk] = "Dialog file (map?.talk)\0map?.talk",
-        [FormatGroup.Cinema] = "Cinema config file (cinema.json)\0cinema.json",
-        [FormatGroup.Video] = "Cinema video file (*.mp4)\0*.mp4"
+        [FormatGroup.All] =
+        "Chart files\0cover.png;demo.ogg;demo.mp3;music.ogg;music.mp3;map?.bms;info.json;map?.talk;cinema.json;*.mp4",
+
+        [FormatGroup.Cover] =
+        "Cover file (*.png)\0cover.png",
+
+        [FormatGroup.Demo] =
+        "Demo file (*.ogg, *.mp3)\0demo.ogg;demo.mp3",
+
+        [FormatGroup.Music] =
+        "Music file (*.ogg, *.mp3)\0music.ogg;music.mp3",
+
+        [FormatGroup.Map] =
+        "Map file (*.bms)\0map?.bms",
+
+        [FormatGroup.Info] =
+        "Info file (*.json)\0info.json",
+
+        [FormatGroup.Talk] =
+        "Dialog file (*.talk)\0map?.talk",
+
+        [FormatGroup.Cinema] =
+        "Cinema config (*.json)\0cinema.json",
+
+        [FormatGroup.Video] =
+        "Video file (*.mp4)\0*.mp4"
     };
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -34,36 +54,29 @@ internal static class FileDialog
         internal IntPtr hwndOwner;
         internal IntPtr hInstance;
 
-        [MarshalAs(UnmanagedType.LPWStr)]
-        internal string lpstrFilter;
-
+        internal IntPtr lpstrFilter;
+        internal IntPtr lpstrCustomFilter;
         internal uint nMaxCustFilter;
         internal uint nFilterIndex;
 
-        [MarshalAs(UnmanagedType.LPWStr)]
-        internal string lpstrFile;
+        internal IntPtr lpstrFile;
         internal uint nMaxFile;
 
+        internal IntPtr lpstrFileTitle;
         internal uint nMaxFileTitle;
 
-        [MarshalAs(UnmanagedType.LPWStr)]
-        internal string lpstrInitialDir;
-
-        [MarshalAs(UnmanagedType.LPWStr)]
-        internal string lpstrTitle;
+        internal IntPtr lpstrInitialDir;
+        internal IntPtr lpstrTitle;
 
         internal uint Flags;
         internal ushort nFileOffset;
         internal ushort nFileExtension;
 
-        [MarshalAs(UnmanagedType.LPWStr)]
-        internal string lpstrDefExt;
+        internal IntPtr lpstrDefExt;
 
         internal IntPtr lCustData;
         internal IntPtr lpfnHook;
-
-        [MarshalAs(UnmanagedType.LPWStr)]
-        internal string lpTemplateName;
+        internal IntPtr lpTemplateName;
 
         internal IntPtr pvReserved;
         internal uint dwReserved;
@@ -79,61 +92,122 @@ internal static class FileDialog
         internal static extern uint CommDlgExtendedError();
     }
 
-    internal static void OpenFile(Action<string> onOpen, FormatGroup[] formats, string title = "Select a file", string? directory = null)
+    private static string BuildFilter(IEnumerable<FormatGroup> formats)
     {
-        var filter = string.Empty;
-        for (var i = 0; i < formats.Length; i++)
+        var sb = new StringBuilder();
+
+        foreach (var format in formats)
         {
-            filter += FormatGroupDescriptions[formats[i]] + "\0";
+            sb.Append(FormatGroupDescriptions[format]);
+            sb.Append('\0');
         }
 
-        OpenFile_(onOpen, filter, title, directory);
+        sb.Append('\0');
+
+        return sb.ToString();
+    }
+
+    internal static void OpenFile(Action<string> onOpen, FormatGroup[] formats, string title = "Select a file", string? directory = null)
+    {
+        Task.Run(async () =>
+        {
+            OpenFile_(onOpen, BuildFilter(formats), title, directory);
+        });
     }
 
     internal static void OpenFile(Action<string> onOpen, FormatGroup format, string title = "Select a file", string? directory = null)
     {
-        var filter = FormatGroupDescriptions[format] + "\0";
+        Task.Run(async () =>
+        {
+            OpenFile_(onOpen, BuildFilter(new[] { format }), title, directory);
+        });
+    }
 
-        OpenFile_(onOpen, filter, title, directory);
+    private static IntPtr AllocUnicode(string value)
+    {
+        return Marshal.StringToHGlobalUni(value);
     }
 
     private static void OpenFile_(Action<string> onOpen, string filter, string title, string? directory = null)
     {
-        if (directory == null)
+        IntPtr filterPtr = IntPtr.Zero;
+        IntPtr titlePtr = IntPtr.Zero;
+        IntPtr directoryPtr = IntPtr.Zero;
+        IntPtr fileBuffer = IntPtr.Zero;
+
+        try
         {
-            directory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+            directory ??= Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+
+            const int bufferSize = 32768;
+
+            filterPtr = AllocUnicode(filter);
+            titlePtr = AllocUnicode(title);
+            directoryPtr = AllocUnicode(directory);
+
+            fileBuffer = Marshal.AllocHGlobal(bufferSize * 2);
+
+            // Initialize the output buffer.
+            for (int i = 0; i < bufferSize; i++)
+                Marshal.WriteInt16(fileBuffer, i * 2, 0);
+
+            var ofn = new OPENFILENAME
+            {
+                lStructSize = (uint)Marshal.SizeOf<OPENFILENAME>(),
+
+                hwndOwner = CurrentWindowHandle,
+                hInstance = IntPtr.Zero,
+
+                lpstrFilter = filterPtr,
+                lpstrCustomFilter = IntPtr.Zero,
+                nMaxCustFilter = 0,
+                nFilterIndex = 1,
+
+                lpstrFile = fileBuffer,
+                nMaxFile = bufferSize,
+
+                lpstrFileTitle = IntPtr.Zero,
+                nMaxFileTitle = 0,
+
+                lpstrInitialDir = directoryPtr,
+                lpstrTitle = titlePtr,
+
+                Flags = 0x00001000 |
+                        0x00000800 |
+                        0x00000008 |
+                        0x00080000
+            };
+
+            if (NativeFileDialog.GetOpenFileNameW(ref ofn))
+            {
+                string? path = Marshal.PtrToStringUni(fileBuffer);
+                if (!string.IsNullOrEmpty(path))
+                {
+                    Dispatcher.Do(() =>
+                    {
+                        onOpen.Invoke(path);
+                    });
+                }
+            }
+            else
+            {
+                uint error = NativeFileDialog.CommDlgExtendedError();
+                if (error != 0) Log.Error($"Dialog error: 0x{error:X}");
+            }
         }
-
-        var ofn = new OPENFILENAME
+        finally
         {
-            lStructSize = (uint)Marshal.SizeOf<OPENFILENAME>(),
-            hwndOwner = IntPtr.Zero,
+            if (filterPtr != IntPtr.Zero)
+                Marshal.FreeHGlobal(filterPtr);
 
-            lpstrFilter = filter,
+            if (titlePtr != IntPtr.Zero)
+                Marshal.FreeHGlobal(titlePtr);
 
-            nFilterIndex = 1,
+            if (directoryPtr != IntPtr.Zero)
+                Marshal.FreeHGlobal(directoryPtr);
 
-            lpstrFile = new(' ', 32768),
-            nMaxFile = 32768,
-
-            lpstrTitle = title,
-            lpstrInitialDir = directory,
-
-            Flags = 0x00001000 |  // FILEMUSTEXIST
-                    0x00000800 |  // PATHMUSTEXIST
-                    0x00000008 |  // NOCHANGEDIR
-                    0x00080000    // EXPLORER
-        };
-
-        if (NativeFileDialog.GetOpenFileNameW(ref ofn))
-        {
-            string path = ofn.lpstrFile.ToString();
-            onOpen.Invoke(path);
-        }
-        else
-        {
-            uint error = NativeFileDialog.CommDlgExtendedError();
-            if (error != 0) Log.Error($"Dialog error: 0x{error:X}");
+            if (fileBuffer != IntPtr.Zero)
+                Marshal.FreeHGlobal(fileBuffer);
         }
     }
 }

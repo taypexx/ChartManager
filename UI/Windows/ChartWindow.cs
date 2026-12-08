@@ -85,7 +85,6 @@ internal sealed class ChartWindow : Window
     {
         if (CurrentChart == null) return;
         MainManager.ToFolderChart(CurrentChart);
-
     }
 
     private void OnConvertToMDM()
@@ -137,7 +136,7 @@ internal sealed class ChartWindow : Window
         AssetsButton = AddButton("Assets", UIManager.AssetsWindow);
         InfoButton = AddButton("Info", UIManager.InfoWindow);
         MapsButton = AddButton("Maps", UIManager.MapsWindow);
-        CinemaButton = AddButton("Cinema");
+        CinemaButton = AddButton("Cinema", (_) => { PopupUtils.ShowInfo("Coming soon..."); });
 
         ShowInExplorerButton = AddButton(Utils.PaintText("< Show in Explorer >", Palette.Yellow1), OnShowInExplorer);
 

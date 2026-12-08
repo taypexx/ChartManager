@@ -12,8 +12,10 @@ namespace ChartManager.Data.Charts;
 internal sealed class Chart
 {
     private const string HitsoundsPath = $"{Main.ModName}.Assets.Template.WAVs.";
+
     private FileSystemWatcher MapWatcher;
     private FileSystemWatcher InfoWatcher;
+    private FileSystemWatcher AssetWatcher;
 
     internal Album Album { get; private set; }
     internal MusicInfo MusicInfo => GlobalDataBase.dbMusicTag.GetMusicInfoFromAll(Album.Uid);
@@ -39,7 +41,7 @@ internal sealed class Chart
         {
             try
             {
-                var folder = SystemManager.MainDirectory.CreateSubdirectory(Album.AlbumName);
+                var folder = SystemManager.MainDirectory.CreateSubdirectory(Album.Uid);
 
                 switch (Album)
                 {
@@ -83,13 +85,32 @@ internal sealed class Chart
                 MapWatcher.Changed += OnTempMapUpdated;
                 MapWatcher.Filter = "map?.bms";
                 MapWatcher.EnableRaisingEvents = true;
+
+                AssetWatcher?.Dispose();
+                AssetWatcher = new(TempFolder.FullName)
+                {
+                    NotifyFilter = NotifyFilters.LastWrite
+                };
+                AssetWatcher.Changed += OnTempAssetUpdated;
+                AssetWatcher.Filter = "*.*";
+                AssetWatcher.EnableRaisingEvents = true;
             }
             catch (Exception ex)
             {
-                Log.Error($"Failed to copy album files of the {Album.AlbumName}: {ex}");
+                Log.Error($"Failed to copy album files of the {Album.AlbumName}", ex);
             }
         }
         return TempFolder;
+    }
+
+    private void OnTempAssetUpdated(object sender, FileSystemEventArgs args)
+    {
+        if (!ListenToEdits) return;
+        
+        var fileName = Path.GetFileName(args.FullPath).ToLowerInvariant();
+        if (!ChartAssets.AssetNames.Contains(fileName)) return;
+
+        Edited = true;
     }
 
     private void OnTempInfoUpdated(object sender, FileSystemEventArgs args)
@@ -251,12 +272,14 @@ internal sealed class Chart
     {
         if (HasTempHitsounds) return;
 
+        var tempFolder = GetTempFolder();
+
         foreach (var resourceName in Main.CurrentAssembly.GetManifestResourceNames().Where(n => n.StartsWith(HitsoundsPath)))
         {
             using var stream = Main.CurrentAssembly.GetManifestResourceStream(resourceName);
             if (stream == null) continue;
 
-            var path = Path.Combine(TempFolder.FullName, resourceName[HitsoundsPath.Length..]);
+            var path = Path.Combine(tempFolder.FullName, resourceName[HitsoundsPath.Length..]);
             using var fileStream = new FileStream(path, FileMode.Create, FileAccess.Write);
             stream.CopyTo(fileStream);
         }
@@ -273,7 +296,7 @@ internal sealed class Chart
         }
         catch (Exception ex)
         {
-            if (!silent) Log.Error($"Failed to get {fileName} from the {Album.AlbumName} temp folder: {ex}");
+            if (!silent) Log.Error($"Failed to get {fileName} from the {Album.AlbumName} temp folder", ex);
         }
         return null;
     }
@@ -287,7 +310,7 @@ internal sealed class Chart
         }
         catch (Exception ex)
         {
-            Log.Error($"Failed to write {fileName} to the {Album.AlbumName} temp folder: {ex}");
+            Log.Error($"Failed to write {fileName} to the {Album.AlbumName} temp folder", ex);
         }
     }
 
@@ -305,7 +328,7 @@ internal sealed class Chart
         }
         catch (Exception ex)
         {
-            if (!silent) Log.Error($"Failed to delete {fileName} from the {Album.AlbumName} temp folder: {ex}");
+            if (!silent) Log.Error($"Failed to delete {fileName} from the {Album.AlbumName} temp folder", ex);
         }
     }
 
@@ -341,7 +364,7 @@ internal sealed class Chart
         }
         catch (Exception ex)
         {
-            if (!silent) Log.Error($"Failed to get {fileName} to the {Album.AlbumName}: {ex}");
+            if (!silent) Log.Error($"Failed to get {fileName} to the {Album.AlbumName}", ex);
         }
         return null;
     }
@@ -376,7 +399,7 @@ internal sealed class Chart
         }
         catch (Exception ex)
         {
-            Log.Error($"Failed to write {fileName} to the {Album.AlbumName}: {ex}");
+            Log.Error($"Failed to write {fileName} to the {Album.AlbumName}", ex);
         }
     }
 
@@ -410,7 +433,7 @@ internal sealed class Chart
         }
         catch (Exception ex)
         {
-            if (!silent) Log.Error($"Failed to delete {fileName} from the {Album.AlbumName}: {ex}");
+            if (!silent) Log.Error($"Failed to delete {fileName} from the {Album.AlbumName}", ex);
         }
     }
 
@@ -458,7 +481,24 @@ internal sealed class Chart
         MainManager.RemoveChart(this);
         GetTempFolder().Delete(true);
 
-        File.Delete(Album.Path);
+        switch (Album)
+        {
+            case ArchiveAlbum:
+                File.Delete(Album.Path);
+                break;
+            case PackAlbum:
+                using (var mdp = ZipFile.Open(Album.Path, ZipArchiveMode.Update))
+                {
+                    mdp.GetEntry(((PackAlbum)Album).PackAlbumName + ".mdm")?.Delete();
+                }
+                break;
+            case FolderAlbum:
+                Directory.Delete(Album.Path, recursive: true);
+                break;
+            default:
+                Log.Error($"Couldn't delete {Album.AlbumName}: Unknown album type");
+                break;
+        }
     }
 
     internal Chart(Album album)

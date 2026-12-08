@@ -12,6 +12,7 @@ internal static class UIManager
 {
     internal static PnlMusicTag PnlMusicTag => GameObject.Find("UI/Forward/PnlMusicTag").GetComponent<PnlMusicTag>();
     internal static PnlStage PnlStage => GameObject.Find("UI/Standerd/PnlStage").GetComponent<PnlStage>();
+    internal static GameObject PnlCloudMessage => GameObject.Find("UI/Standerd/PnlCloudMessage");
 
     internal static ChartWindow ChartWindow;
     internal static AssetsWindow AssetsWindow;
@@ -32,6 +33,7 @@ internal static class UIManager
     {
         BulletinExtension.Create();
         PnlStageExtension.CreateButtons();
+        PnlCloudExtension.Create();
     }
 
     internal static void BuildWindows()

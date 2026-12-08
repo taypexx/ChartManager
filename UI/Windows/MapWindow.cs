@@ -19,6 +19,7 @@ internal sealed class MapWindow : Window
     private ForumObject DifficultyButton;
     private ForumObject LevelDesignerButton;
     private ForumObject EditButton;
+    private ForumObject LoadButton;
     private ForumObject DeleteButton;
 
     private readonly InputWindow DifficultyInput;
@@ -79,6 +80,28 @@ internal sealed class MapWindow : Window
         SystemManager.StartProcess(Path.Combine(CurrentMap.Chart.GetTempFolder().FullName, CurrentMap.BmsName));
     }
 
+    private void OnMapLoad(ForumObject _)
+    {
+        if (CurrentChart == null || CurrentMap == null) return;
+
+        FileDialog.OpenFile((string path) => 
+        {
+            try
+            {
+                File.Copy(path, Path.Combine(CurrentChart.GetTempFolder().FullName, CurrentMap.BmsName), overwrite: true);
+                CurrentMap.RefreshFromTemp();
+                Refresh();
+            }
+            catch (Exception ex)
+            {
+                var msg = "Failed to load a map from file";
+                Log.Error(msg, ex);
+                PopupUtils.ShowInfo(msg);
+            }
+        },       
+        FormatGroup.Map, $"Select a map for the {Utils.DifficultyNames[CurrentMap.Difficulty]} difficulty");
+    }
+
     private void OnDelete()
     {
         if (CurrentChart == null || CurrentMap == null) return;
@@ -119,6 +142,7 @@ internal sealed class MapWindow : Window
         DifficultyButton = AddButton("Difficulty", DifficultyInput);
         LevelDesignerButton = AddButton("Level Designer", LevelDesignerInput);
         EditButton = AddButton(Utils.PaintText("< Edit >", Palette.Yellow1), OnEdit);
+        LoadButton = AddButton(Utils.PaintText("< Load from file >", Palette.Yellow1), OnMapLoad);
         DeleteButton = AddButton(Utils.PaintText("< Delete >", Palette.Pink2), OnDeleteClicked);
     }
 

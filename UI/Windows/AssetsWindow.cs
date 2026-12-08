@@ -29,8 +29,9 @@ internal sealed class AssetsWindow : Window
         FileDialog.OpenFile(new ((string path) => 
         {
             if (CurrentAssets == null || !File.Exists(path)) return;
+            CurrentAssets.FromPathToTemp("cover", path);
 
-            File.Copy(path, Path.Combine(CurrentChart.GetTempFolder().FullName, $"cover{Path.GetExtension(path)}"));
+            if (Base.Activated) Refresh();
         }), 
         FormatGroup.Cover);
     }
@@ -40,8 +41,7 @@ internal sealed class AssetsWindow : Window
         FileDialog.OpenFile(new((string path) =>
         {
             if (CurrentAssets == null || !File.Exists(path)) return;
-
-            File.Copy(path, Path.Combine(CurrentChart.GetTempFolder().FullName, $"demo{Path.GetExtension(path)}"));
+            CurrentAssets.FromPathToTemp("demo", path);
         }),
         FormatGroup.Demo);
     }
@@ -51,8 +51,7 @@ internal sealed class AssetsWindow : Window
         FileDialog.OpenFile(new((string path) =>
         {
             if (CurrentAssets == null || !File.Exists(path)) return;
-
-            File.Copy(path, Path.Combine(CurrentChart.GetTempFolder().FullName, $"music{Path.GetExtension(path)}"));
+            CurrentAssets.FromPathToTemp("music", path);
         }),
         FormatGroup.Music);
     }
@@ -78,6 +77,6 @@ internal sealed class AssetsWindow : Window
 
     internal AssetsWindow() : base("Assets", null, UIManager.ChartWindow)
     {
-
+        UpdateContent("Click on the buttons to select asset files.");
     }
 }

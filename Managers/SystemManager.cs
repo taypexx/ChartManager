@@ -8,6 +8,25 @@ namespace ChartManager.Managers;
 internal static class SystemManager
 {
     internal static DirectoryInfo MainDirectory;
+    internal static DirectoryInfo TempDirectory;
+
+    internal static DirectoryInfo CopyDirectoryRecursively(string sourcePath, string targetPath)
+    {
+        var info = new DirectoryInfo(targetPath);
+        info.Create();
+
+        foreach (string dirPath in Directory.GetDirectories(sourcePath, "*", SearchOption.AllDirectories))
+        {
+            Directory.CreateDirectory(dirPath.Replace(sourcePath, targetPath));
+        }
+
+        foreach (string filePath in Directory.GetFiles(sourcePath, "*.*", SearchOption.AllDirectories))
+        {
+            File.Copy(filePath, filePath.Replace(sourcePath, targetPath), true);
+        }
+
+        return info;
+    }
 
     internal static string GetFromZip(ZipArchive zip, string fileName)
     {
@@ -39,7 +58,7 @@ internal static class SystemManager
         }
         catch (Exception ex)
         {
-            Log.Error($"Failed to start the process {fileName}: {ex.Message}");
+            Log.Error($"Failed to start the process {fileName}", ex);
         }
     }
 
@@ -51,17 +70,19 @@ internal static class SystemManager
         }
         catch (Exception ex)
         {
-            Log.Error($"Failed to start the process {process} {args}: {ex.Message}");
+            Log.Error($"Failed to start the process {process} {args}", ex);
         }
     }
 
     internal static void Init()
     {
         MainDirectory = Directory.CreateDirectory("UserData/" + Main.ModName);
+        TempDirectory = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "ChartManager"));
     }
 
     internal static void Cleanup()
     {
         MainDirectory.Delete(recursive: true);
+        TempDirectory.Delete(recursive: true);
     }
 }
