@@ -1,5 +1,7 @@
 ﻿using ChartManager.Managers;
+using Il2CppSystem.IO;
 using MelonLoader;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -35,14 +37,13 @@ internal static class FileDialog
         [MarshalAs(UnmanagedType.LPWStr)]
         internal string lpstrFilter;
 
-        internal StringBuilder lpstrCustomFilter;
         internal uint nMaxCustFilter;
         internal uint nFilterIndex;
 
-        internal StringBuilder lpstrFile;
+        [MarshalAs(UnmanagedType.LPWStr)]
+        internal string lpstrFile;
         internal uint nMaxFile;
 
-        internal StringBuilder lpstrFileTitle;
         internal uint nMaxFileTitle;
 
         [MarshalAs(UnmanagedType.LPWStr)]
@@ -78,7 +79,7 @@ internal static class FileDialog
         internal static extern uint CommDlgExtendedError();
     }
 
-    internal static string? OpenFile(FormatGroup[] formats, string directory, string title = "Select a file")
+    internal static void OpenFile(Action<string> onOpen, FormatGroup[] formats, string title = "Select a file", string? directory = null)
     {
         var filter = string.Empty;
         for (var i = 0; i < formats.Length; i++)
@@ -86,16 +87,33 @@ internal static class FileDialog
             filter += FormatGroupDescriptions[formats[i]] + "\0";
         }
 
+        OpenFile_(onOpen, filter, title, directory);
+    }
+
+    internal static void OpenFile(Action<string> onOpen, FormatGroup format, string title = "Select a file", string? directory = null)
+    {
+        var filter = FormatGroupDescriptions[format] + "\0";
+
+        OpenFile_(onOpen, filter, title, directory);
+    }
+
+    private static void OpenFile_(Action<string> onOpen, string filter, string title, string? directory = null)
+    {
+        if (directory == null)
+        {
+            directory = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+        }
+
         var ofn = new OPENFILENAME
         {
-            lStructSize = (uint)Marshal.SizeOf(typeof(OPENFILENAME)),
+            lStructSize = (uint)Marshal.SizeOf<OPENFILENAME>(),
             hwndOwner = IntPtr.Zero,
 
             lpstrFilter = filter,
 
             nFilterIndex = 1,
 
-            lpstrFile = new StringBuilder(32768),
+            lpstrFile = new(' ', 32768),
             nMaxFile = 32768,
 
             lpstrTitle = title,
@@ -110,13 +128,12 @@ internal static class FileDialog
         if (NativeFileDialog.GetOpenFileNameW(ref ofn))
         {
             string path = ofn.lpstrFile.ToString();
-            return path;
+            onOpen.Invoke(path);
         }
         else
         {
             uint error = NativeFileDialog.CommDlgExtendedError();
-            if (error != 0) MelonLogger.Error($"Dialog error: 0x{error:X}");
-            return null;
+            if (error != 0) Log.Error($"Dialog error: 0x{error:X}");
         }
     }
 }

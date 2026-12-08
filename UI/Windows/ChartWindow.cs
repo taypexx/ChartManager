@@ -134,7 +134,7 @@ internal sealed class ChartWindow : Window
     {
         var isFolder = CurrentChart != null && CurrentChart.Album is FolderAlbum;
 
-        AssetsButton = AddButton("Assets");
+        AssetsButton = AddButton("Assets", UIManager.AssetsWindow);
         InfoButton = AddButton("Info", UIManager.InfoWindow);
         MapsButton = AddButton("Maps", UIManager.MapsWindow);
         CinemaButton = AddButton("Cinema");
