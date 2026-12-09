@@ -66,12 +66,6 @@ internal sealed class TagsWindow : Window
         base.OnShow(_);
     }
 
-    internal override void OnClose(BaseWindow _)
-    {
-        BulletinExtension.ToggleCover(false);
-        base.OnClose(_);
-    }
-
     internal override void CreateButtons()
     {
         AddTagButton = AddButton(Utils.PaintText("< Add a tag >", Palette.Yellow1), AddTagInput);

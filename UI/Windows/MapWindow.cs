@@ -26,6 +26,7 @@ internal sealed class MapWindow : Window
     private readonly InputWindow LevelDesignerInput;
 
     private readonly Confirmation DeleteConfirmation;
+    private readonly Confirmation TalkKeepConfirmation;
 
     internal override void Show()
     {
@@ -76,21 +77,42 @@ internal sealed class MapWindow : Window
         if (CurrentChart == null || CurrentMap == null) return;
 
         PopupUtils.ShowInfo($"Opening {CurrentMap.BmsName}...");
-        CurrentChart.CopyHitsounds();
-        SystemManager.StartProcess(Path.Combine(CurrentMap.Chart.GetTempFolder().FullName, CurrentMap.BmsName));
+        CurrentMap.Edit();
     }
 
-    private void OnMapLoad(ForumObject _)
+    private void OnMapLoaded()
+    {
+        CurrentMap.RefreshFromTemp();
+        Show();
+    }
+
+    private void OnMapLoadedWithoutTalk()
+    {
+        CurrentChart.DeleteFromTemp(CurrentMap.TalkName);
+        OnMapLoaded();
+    }
+
+    private void OnLoadFile(ForumObject _)
     {
         if (CurrentChart == null || CurrentMap == null) return;
 
-        FileDialog.OpenFile((string path) => 
+        FileDialog.OpenFile((string path) =>
         {
             try
             {
-                File.Copy(path, Path.Combine(CurrentChart.GetTempFolder().FullName, CurrentMap.BmsName), overwrite: true);
-                CurrentMap.RefreshFromTemp();
-                Refresh();
+                var tempFolder = CurrentChart.GetTempFolder().FullName;
+                File.Copy(path, Path.Combine(tempFolder, CurrentMap.BmsName), overwrite: true);
+
+                Close();
+                if (File.Exists(Path.Combine(tempFolder, CurrentMap.TalkName)))
+                {
+                    TalkKeepConfirmation.Base.Text = new($"Keep the {CurrentMap.TalkName} file?");
+                    TalkKeepConfirmation.Show();
+                }
+                else
+                {
+                    OnMapLoaded();
+                }
             }
             catch (Exception ex)
             {
@@ -98,7 +120,7 @@ internal sealed class MapWindow : Window
                 Log.Error(msg, ex);
                 PopupUtils.ShowInfo(msg);
             }
-        },       
+        },
         FormatGroup.Map, $"Select a map for the {Utils.DifficultyNames[CurrentMap.Difficulty]} difficulty");
     }
 
@@ -131,18 +153,12 @@ internal sealed class MapWindow : Window
         base.OnShow(_);
     }
 
-    internal override void OnClose(BaseWindow _)
-    {
-        BulletinExtension.ToggleCover(false);
-        base.OnClose(_);
-    }
-
     internal override void CreateButtons()
     {
         DifficultyButton = AddButton("Difficulty", DifficultyInput);
         LevelDesignerButton = AddButton("Level Designer", LevelDesignerInput);
         EditButton = AddButton(Utils.PaintText("< Edit >", Palette.Yellow1), OnEdit);
-        LoadButton = AddButton(Utils.PaintText("< Load from file >", Palette.Yellow1), OnMapLoad);
+        LoadButton = AddButton(Utils.PaintText("< Load from file >", Palette.Yellow1), OnLoadFile);
         DeleteButton = AddButton(Utils.PaintText("< Delete >", Palette.Pink2), OnDeleteClicked);
     }
 
@@ -155,5 +171,6 @@ internal sealed class MapWindow : Window
         LevelDesignerInput.OnCompletion += OnLevelDesignerInput;
 
         DeleteConfirmation = new("Deleting", string.Empty, OnDelete, Show);
+        TalkKeepConfirmation = new("Talk file", string.Empty, OnMapLoaded, OnMapLoadedWithoutTalk);
     }
 }

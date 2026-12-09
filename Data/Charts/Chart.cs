@@ -3,8 +3,10 @@ using ChartManager.Static;
 using CustomAlbums.Albums;
 using CustomAlbums.Data;
 using Il2CppAssets.Scripts.Database;
+using PopupLib.UI;
 using System.IO.Compression;
 using System.Net.Http.Json;
+using System.Text;
 using System.Text.Json;
 
 namespace ChartManager.Data.Charts;
@@ -27,8 +29,8 @@ internal sealed class Chart
     internal bool HasCinema => Cinema != null;
 
     private bool? OnWebsite;
-    private string? WebsiteId;
-    internal bool? IsRanked { get; private set; }
+    internal string? WebsiteId { get; private set; }
+    internal bool IsRanked { get; private set; }
 
     private DirectoryInfo TempFolder;
     private bool HasTempHitsounds;
@@ -41,29 +43,32 @@ internal sealed class Chart
         {
             try
             {
-                var folder = SystemManager.MainDirectory.CreateSubdirectory(Album.Uid);
+                var folder = SystemManager.MainDirectory.CreateSubdirectory(Album != null ? Album.Uid : Guid.NewGuid().ToString());
 
-                switch (Album)
+                if (Album != null)
                 {
-                    case ArchiveAlbum:
-                        ZipFile.ExtractToDirectory(Album.Path, folder.FullName, overwriteFiles: true);
-                        break;
-                    case PackAlbum:
-                        using (var mdp = ZipFile.OpenRead(Album.Path))
-                        {
-                            using var openedMdm = Utils.GetNestedZip(mdp, ((PackAlbum)Album).PackAlbumName + ".mdm", ZipArchiveMode.Read);
-                            openedMdm.ExtractToDirectory(folder.FullName, overwriteFiles: true);
-                        }
-                        break;
-                    case FolderAlbum:
-                        foreach (var file in Directory.GetFiles(Album.Path))
-                        {
-                            var destination = Path.Combine(folder.FullName, Path.GetFileName(file));
-                            File.Copy(file, destination, overwrite: true);
-                        }
-                        break;
-                    default:
-                        throw new Exception("Unknown album type.");
+                    switch (Album)
+                    {
+                        case ArchiveAlbum:
+                            ZipFile.ExtractToDirectory(Album.Path, folder.FullName, overwriteFiles: true);
+                            break;
+                        case PackAlbum:
+                            using (var mdp = ZipFile.OpenRead(Album.Path))
+                            {
+                                using var openedMdm = Utils.GetNestedZip(mdp, ((PackAlbum)Album).PackAlbumName + ".mdm", ZipArchiveMode.Read);
+                                openedMdm.ExtractToDirectory(folder.FullName, overwriteFiles: true);
+                            }
+                            break;
+                        case FolderAlbum:
+                            foreach (var file in Directory.GetFiles(Album.Path))
+                            {
+                                var destination = Path.Combine(folder.FullName, Path.GetFileName(file));
+                                File.Copy(file, destination, overwrite: true);
+                            }
+                            break;
+                        default:
+                            throw new Exception("Unknown album type.");
+                    }
                 }
 
                 TempFolder = folder;
@@ -106,7 +111,7 @@ internal sealed class Chart
     private void OnTempAssetUpdated(object sender, FileSystemEventArgs args)
     {
         if (!ListenToEdits) return;
-        
+
         var fileName = Path.GetFileName(args.FullPath).ToLowerInvariant();
         if (!ChartAssets.AssetNames.Contains(fileName)) return;
 
@@ -132,11 +137,20 @@ internal sealed class Chart
         {
             var map = Maps.Values.First(m => m.BmsName == args.Name);
             map.RefreshFromTemp();
-            Edited = true;
 
-            if (UIManager.MapWindow.Base.Activated)
+            if (Main.CurrentScene == "GameMain")
             {
-                UIManager.MapWindow.Refresh();
+                // Auto save edits during battle
+                map.SaveToAlbum();
+                PopupUtils.ShowInfo("Saved!");
+            }
+            else
+            {
+                Edited = true;
+                if (UIManager.MapWindow.Base.Activated)
+                {
+                    UIManager.MapWindow.Refresh();
+                }
             }
         }
         catch { }
@@ -160,7 +174,7 @@ internal sealed class Chart
         .Replace("{LEVELDESIGNER}", Info.LevelDesigners[0])
         .Replace("{SCENE}", Utils.StringFromScene(Info.BaseScene))
         .Replace("{DIFFICULTY}", Math.Clamp(difficulty, (byte)1, (byte)3).ToString())
-        .Replace("{NOTESPEED}", ((byte)Maps[2].InitialSpeed).ToString());
+        .Replace("{NOTESPEED}", "2");
 
         var map = new ChartMap(this, difficulty, true);
         Maps.Add(difficulty, map);
@@ -197,8 +211,43 @@ internal sealed class Chart
         Edited = true;
     }
 
-    internal void SaveChanges()
+    private bool SaveEmpty()
     {
+        if (GetFromTemp(ChartAssets.CoverFile, silent: true) == null)
+        {
+            PopupUtils.ShowInfo("Chart doesn't have the cover");
+            return false;
+        }
+        if (ChartAssets.DemoFiles.All(f => GetFromTemp(f, silent: true) == null))
+        {
+            PopupUtils.ShowInfo("Chart doesn't have the demo");
+            return false;
+        }
+        if (ChartAssets.MusicFiles.All(f => GetFromTemp(f, silent: true) == null))
+        {
+            PopupUtils.ShowInfo("Chart doesn't have the music");
+            return false;
+        }
+        if (!Maps.ContainsKey(2))
+        {
+            PopupUtils.ShowInfo("Chart doesn't have the Hard difficulty");
+            return false;
+        }
+        MainManager.ToFolderChart(this);
+        return true;
+    }
+
+    internal bool SaveChanges()
+    {
+        if (Album == null)
+        {
+            if (!SaveEmpty())
+            {
+                UIManager.ChartWindow.Show(this);
+            }
+            return false;
+        }
+
         Assets.FromTempToAlbum();
 
         Info.RefreshFromTemp();
@@ -228,6 +277,7 @@ internal sealed class Chart
         }
 
         Edited = false;
+        return true;
     }
 
     internal void RevertChanges()
@@ -292,7 +342,7 @@ internal sealed class Chart
         try
         {
             var path = Path.Combine(GetTempFolder().FullName, fileName);
-            return !File.Exists(path) ? throw new FileNotFoundException("File doesn't exist.") : File.ReadAllText(path);
+            return !File.Exists(path) ? throw new FileNotFoundException("File doesn't exist.") : File.ReadAllText(path, Encoding.UTF8);
         }
         catch (Exception ex)
         {
@@ -306,7 +356,7 @@ internal sealed class Chart
         try
         {
             var path = Path.Combine(GetTempFolder().FullName, fileName);
-            File.WriteAllText(path, data);
+            File.WriteAllText(path, data, Encoding.UTF8);
         }
         catch (Exception ex)
         {
@@ -357,7 +407,7 @@ internal sealed class Chart
                     }
                 case FolderAlbum:
                     var path = Path.Combine(Album.Path, fileName);
-                    return File.ReadAllText(path);
+                    return File.ReadAllText(path, Encoding.UTF8);
                 default:
                     throw new Exception("Unknown album type.");
             }
@@ -391,7 +441,7 @@ internal sealed class Chart
                     break;
                 case FolderAlbum:
                     var path = Path.Combine(Album.Path, fileName);
-                    File.WriteAllText(path, data);
+                    File.WriteAllText(path, data, Encoding.UTF8);
                     break;
                 default:
                     throw new Exception("Unknown album type.");
@@ -453,6 +503,7 @@ internal sealed class Chart
 
     internal async Task UpdateWebsiteInfo()
     {
+        OnWebsite = false;
         using var response = await Client.GetAsync("https://api.mdmc.moe/v3/sheets/" + Album.Sheets[2].Md5, false);
 
         // We check for the 404 specifically, because the server might be down or anything
@@ -467,10 +518,6 @@ internal sealed class Chart
                 IsRanked = chartData["ranked"].GetBoolean();
             }
         }
-        else
-        {
-            OnWebsite = false;
-        }
     }
 
     internal void Delete()
@@ -481,23 +528,26 @@ internal sealed class Chart
         MainManager.RemoveChart(this);
         GetTempFolder().Delete(true);
 
-        switch (Album)
+        if (Album != null)
         {
-            case ArchiveAlbum:
-                File.Delete(Album.Path);
-                break;
-            case PackAlbum:
-                using (var mdp = ZipFile.Open(Album.Path, ZipArchiveMode.Update))
-                {
-                    mdp.GetEntry(((PackAlbum)Album).PackAlbumName + ".mdm")?.Delete();
-                }
-                break;
-            case FolderAlbum:
-                Directory.Delete(Album.Path, recursive: true);
-                break;
-            default:
-                Log.Error($"Couldn't delete {Album.AlbumName}: Unknown album type");
-                break;
+            switch (Album)
+            {
+                case ArchiveAlbum:
+                    File.Delete(Album.Path);
+                    break;
+                case PackAlbum:
+                    using (var mdp = ZipFile.Open(Album.Path, ZipArchiveMode.Update))
+                    {
+                        mdp.GetEntry(((PackAlbum)Album).PackAlbumName + ".mdm")?.Delete();
+                    }
+                    break;
+                case FolderAlbum:
+                    Directory.Delete(Album.Path, recursive: true);
+                    break;
+                default:
+                    Log.Error($"Couldn't delete {Album.AlbumName}: Unknown album type");
+                    break;
+            }
         }
     }
 
@@ -518,6 +568,7 @@ internal sealed class Chart
             Cinema = new(this);
         }
 
+        IsRanked = false;
         HasTempHitsounds = false;
         Edited = false;
         ListenToEdits = true;
@@ -529,6 +580,7 @@ internal sealed class Chart
         Info = new(this);
         Maps = new();
 
+        IsRanked = false;
         HasTempHitsounds = false;
         Edited = false;
         ListenToEdits = true;

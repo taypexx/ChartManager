@@ -1,4 +1,5 @@
-﻿using ChartManager.Static;
+﻿using ChartManager.Managers;
+using ChartManager.Static;
 using UnityEngine;
 
 namespace ChartManager.Data.Charts;
@@ -23,6 +24,12 @@ internal sealed class ChartMap
                 + Utils.GetNiceLine("Difficulty", $"{Utils.DifficultyNames[Difficulty]} {Level}★", Palette.Pink1, Color.white)
                 + Utils.GetNiceLine("Level Designer", LevelDesigner, Palette.Pink1, Color.white)
                 + Utils.GetNiceLine("Initial Speed", ((byte)InitialSpeed).ToString(), Palette.Pink1, Color.white);
+    }
+
+    internal void Edit()
+    {
+        Chart.CopyHitsounds();
+        SystemManager.StartProcess(Path.Combine(Chart.GetTempFolder().FullName, BmsName));
     }
 
     private void RefreshExtra()

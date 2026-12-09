@@ -2,6 +2,7 @@
 using ChartManager.UI.Windows;
 using ChartManager.UI.Windows.InfoWindows;
 using ChartManager.UI.Windows.InfoWindows.HiddenSettingsWindows;
+using Il2Cpp;
 using Il2CppAssets.Scripts.UI.Panels;
 using Il2CppAssets.Scripts.UI.Panels.PnlMusicTag;
 using UnityEngine;
@@ -13,6 +14,7 @@ internal static class UIManager
     internal static PnlMusicTag PnlMusicTag => GameObject.Find("UI/Forward/PnlMusicTag").GetComponent<PnlMusicTag>();
     internal static PnlStage PnlStage => GameObject.Find("UI/Standerd/PnlStage").GetComponent<PnlStage>();
     internal static GameObject PnlCloudMessage => GameObject.Find("UI/Standerd/PnlCloudMessage");
+    internal static GameMainPnlPause PnlPause => GameObject.Find("Tips/PnlPause").GetComponent<GameMainPnlPause>();
 
     internal static ChartWindow ChartWindow;
     internal static AssetsWindow AssetsWindow;
@@ -25,18 +27,19 @@ internal static class UIManager
     internal static HiddenUnlockTypeWindow HiddenUnlockTypeWindow;
     internal static MapsWindow MapsWindow;
     internal static MapWindow MapWindow;
+    internal static AddWindow AddWindow;
 
     /// <summary>
-    /// Loads the UI when the main UI scene loads.
+    /// Builds the UI every time the main UI scene loads.
     /// </summary>
-    internal static void BuildUI()
+    internal static void BuildMainUI()
     {
         BulletinExtension.Create();
         PnlStageExtension.CreateButtons();
         PnlCloudExtension.Create();
     }
 
-    internal static void BuildWindows()
+    internal static void InitWindows()
     {
         ChartWindow = new();
 
@@ -54,6 +57,8 @@ internal static class UIManager
         MapsWindow = new();
         MapWindow = new();
 
+        AddWindow = new();
+
         AssetsWindow.CreateButtons();
 
         InfoWindow.CreateButtons();
@@ -65,5 +70,7 @@ internal static class UIManager
         HiddenUnlockTypeWindow.CreateButtons();
 
         MapWindow.CreateButtons();
+
+        AddWindow.CreateButtons();
     }
 }

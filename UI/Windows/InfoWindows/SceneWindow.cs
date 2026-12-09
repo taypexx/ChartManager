@@ -49,12 +49,6 @@ internal sealed class SceneWindow : Window
         base.OnShow(_);
     }
 
-    internal override void OnClose(BaseWindow _)
-    {
-        BulletinExtension.ToggleCover(false);
-        base.OnClose(_);
-    }
-
     internal override void CreateButtons()
     {
         foreach (var scene_ in Enum.GetValues(typeof(Scene)))

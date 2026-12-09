@@ -17,17 +17,17 @@ internal sealed class ChartWindow : Window
     private ForumObject InfoButton;
     private ForumObject MapsButton;
     private ForumObject CinemaButton;
-    private ForumObject ShowInExplorerButton;
     private ForumObject SaveButton;
+    private ForumObject RevertButton;
+    private ForumObject ShowInExplorerButton;
     private ForumObject SaveMDMButton;
     private ForumObject ConvertToFolderButton;
-    private ForumObject RevertButton;
     private ForumObject DeleteButton;
 
-    private readonly Confirmation NonFolderConfirmation;
-    private readonly Confirmation SaveMDMConfirmation;
     private readonly Confirmation SaveConfirmation;
     private readonly Confirmation RevertConfirmation;
+    private readonly Confirmation NonFolderConfirmation;
+    private readonly Confirmation SaveMDMConfirmation;
     private readonly Confirmation DeleteConfirmation;
 
     internal Chart? CurrentChart { get; private set; }
@@ -54,7 +54,7 @@ internal sealed class ChartWindow : Window
 
     private void OnSaveConfirm()
     {
-        CurrentChart.SaveChanges();
+        if (!CurrentChart.SaveChanges()) return;
         Show();
         PopupUtils.ShowInfo("Saved!");
     }
@@ -68,17 +68,20 @@ internal sealed class ChartWindow : Window
 
     private void OnDeleteConfirm()
     {
-        var prevMusicIndex = CurrentChart.MusicInfo.musicIndex - 1;
-        if (prevMusicIndex < 0) prevMusicIndex = 2;
+        if (CurrentChart.Album != null)
+        {
+            var prevMusicIndex = CurrentChart.MusicInfo.musicIndex - 1;
+            if (prevMusicIndex < 0) prevMusicIndex = 2;
 
-        var prevUid = $"{AlbumManager.Uid}-{prevMusicIndex}";
+            var prevUid = $"{AlbumManager.Uid}-{prevMusicIndex}";
 
-        CurrentChart.Delete();
+            CurrentChart.Delete();
+            PnlStageExtension.JumpToChart(prevUid);
+        }
         CurrentChart = null;
 
         Close();
         PopupUtils.ShowInfo("Deleted!");
-        PnlStageExtension.JumpToChart(prevUid);
     }
 
     private void OnConvertToFolder()
@@ -90,7 +93,7 @@ internal sealed class ChartWindow : Window
     private void OnConvertToMDM()
     {
         if (CurrentChart == null) return;
-        CurrentChart.SaveChanges();
+        _ = CurrentChart.SaveChanges();
         MainManager.ToMDMChart(CurrentChart);
     }
 
@@ -106,17 +109,11 @@ internal sealed class ChartWindow : Window
         base.OnShow(_);
     }
 
-    internal override void OnClose(BaseWindow _)
-    {
-        BulletinExtension.ToggleCover(false);
-        base.OnClose(_);
-    }
-
     internal override void OnClick(IListWindow _, int objectIndex)
     {
         var button = Base.ForumObjects[objectIndex];
 
-        if (CurrentChart != null && CurrentChart.Album is not FolderAlbum)
+        if (CurrentChart != null && CurrentChart.Album != null && CurrentChart.Album is not FolderAlbum)
         {
             if (!(button == ShowInExplorerButton || button == DeleteButton))
             {
@@ -136,23 +133,30 @@ internal sealed class ChartWindow : Window
         AssetsButton = AddButton("Assets", UIManager.AssetsWindow);
         InfoButton = AddButton("Info", UIManager.InfoWindow);
         MapsButton = AddButton("Maps", UIManager.MapsWindow);
-        CinemaButton = AddButton("Cinema", (_) => { PopupUtils.ShowInfo("Coming soon..."); });
+        //CinemaButton = AddButton("Cinema");
 
-        ShowInExplorerButton = AddButton(Utils.PaintText("< Show in Explorer >", Palette.Yellow1), OnShowInExplorer);
-
-        if (isFolder)
-        {
-            SaveMDMButton = AddButton(Utils.PaintText("< Save as MDM >", Palette.Yellow1), SaveMDMConfirmation);
-        }
-        else
-        {
-            ConvertToFolderButton = AddButton(Utils.PaintText("< Convert to Folder >", Palette.Yellow1), NonFolderConfirmation);
-        }
-
-        if (CurrentChart != null && CurrentChart.Edited)
+        if (CurrentChart.Edited)
         {
             SaveButton = AddButton(Utils.PaintText("< Save >", Palette.Yellow1), SaveConfirmation);
-            RevertButton = AddButton(Utils.PaintText("< Revert >", Palette.Yellow1), RevertConfirmation);
+
+            if (CurrentChart.Album != null)
+            {
+                RevertButton = AddButton(Utils.PaintText("< Revert >", Palette.Yellow1), RevertConfirmation);
+            }
+        }
+
+        if (CurrentChart.Album != null)
+        {
+            ShowInExplorerButton = AddButton(Utils.PaintText("< Show in Explorer >", Palette.Yellow1), OnShowInExplorer);
+
+            if (isFolder)
+            {
+                SaveMDMButton = AddButton(Utils.PaintText("< Save as MDM >", Palette.Yellow1), SaveMDMConfirmation);
+            }
+            else
+            {
+                ConvertToFolderButton = AddButton(Utils.PaintText("< Convert to Folder >", Palette.Yellow1), NonFolderConfirmation);
+            }
         }
 
         DeleteButton = AddButton(Utils.PaintText("< Delete >", Palette.Pink2), DeleteConfirmation);
@@ -160,10 +164,10 @@ internal sealed class ChartWindow : Window
 
     internal ChartWindow() : base("Chart Editor", null, null)
     {
-        NonFolderConfirmation = new("Converting", "This chart is not a folder chart. Would you like to convert it?", OnConvertToFolder, Show);
-        SaveMDMConfirmation = new("Saving as MDM", "The chart will be saved as an MDM archive and will not be editable. Would you like to proceed?", OnConvertToMDM, Show);
         SaveConfirmation = new("Saving", "Save the chart? This action will overwrite existing data.", OnSaveConfirm, Show);
         RevertConfirmation = new("Reverting", "Revert changes? This action cannot be undone.", OnRevertConfirm, Show);
-        DeleteConfirmation = new("Deleting", "This chart will be deleted forever. Would you like to proceed?", OnDeleteConfirm, Show);
+        NonFolderConfirmation = new("Converting", "This chart is not a folder chart. Would you like to convert it?", OnConvertToFolder, Show);
+        SaveMDMConfirmation = new("Saving as MDM", "The chart will be saved as an MDM archive and will not be editable. Would you like to proceed?", OnConvertToMDM, Show);
+        DeleteConfirmation = new("Deleting", "Delete the chart? This action cannot be undone.", OnDeleteConfirm, Show);
     }
 }

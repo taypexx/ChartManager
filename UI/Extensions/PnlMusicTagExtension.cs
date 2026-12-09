@@ -54,44 +54,44 @@ internal static class PnlMusicTagExtension
         Modified = true;
         Panel.Show();
     }
-}
 
-[HarmonyPatch(typeof(PnlMusicTag), nameof(PnlMusicTag.OnCellClicked))]
-internal static class PnlMusicTagSelectPatch
-{
-    private static bool Prefix(MusicButtonCell cell)
+    [HarmonyPatch(typeof(PnlMusicTag), nameof(PnlMusicTag.OnCellClicked))]
+    private static class PnlMusicTagSelectPatch
     {
-        // Continue if not modified
-        if (!PnlMusicTagExtension.Modified) return true;
-
-        // Select the chart if modified
-        UIManager.PnlMusicTag.Close();
-
-        if (cell.musicInfo.albumIndex == AlbumManager.Uid)
+        private static bool Prefix(MusicButtonCell cell)
         {
-            var chart = MainManager.GetChart(cell.musicInfo.uid);
-            UIManager.ChartWindow.Show(chart);
-            return true;
+            // Continue if not modified
+            if (!Modified) return true;
+
+            // Select the chart if modified
+            UIManager.PnlMusicTag.Close();
+
+            if (cell.musicInfo.albumIndex == AlbumManager.Uid)
+            {
+                var chart = MainManager.GetChart(cell.musicInfo.uid);
+                UIManager.ChartWindow.Show(chart);
+                return true;
+            }
+
+            return false;
         }
-
-        return false;
     }
-}
 
-[HarmonyPatch(typeof(PnlMusicTag), nameof(PnlMusicTag.Show))]
-internal static class PnlMusicTagShowPatch
-{
-    private static void Postfix()
+    [HarmonyPatch(typeof(PnlMusicTag), nameof(PnlMusicTag.Show))]
+    private static class PnlMusicTagShowPatch
     {
-        PnlMusicTagExtension.Toggle(PnlMusicTagExtension.Modified);
+        private static void Postfix()
+        {
+            Toggle(Modified);
+        }
     }
-}
 
-[HarmonyPatch(typeof(PnlMusicTag), nameof(PnlMusicTag.Close))]
-internal static class PnlMusicTagClosePatch
-{
-    private static void Postfix()
+    [HarmonyPatch(typeof(PnlMusicTag), nameof(PnlMusicTag.Close))]
+    private static class PnlMusicTagClosePatch
     {
-        PnlMusicTagExtension.Modified = false;
+        private static void Postfix()
+        {
+            Modified = false;
+        }
     }
 }

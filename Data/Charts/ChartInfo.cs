@@ -26,8 +26,6 @@ internal sealed class ChartInfo
     internal string HiddenUnlockMessage;
     internal SceneEgg.SceneEggs SceneEgg;
 
-    public object PopupUtils { get; internal set; }
-
     public override string ToString()
     {
         var str = $"<color={Utils.ColorToHex(Color.white)}>{Name}";
@@ -39,8 +37,8 @@ internal sealed class ChartInfo
 
         if (Chart.IsOnWebsite())
         {
-            var ranked = (bool)Chart.IsRanked;
-            str += $" <color={Utils.ColorToHex(ranked ? Color.green : Color.red)}>({(ranked ? "Ranked" : "Unranked")})</color>";
+            var ranked = Chart.IsRanked;
+            str += $" <color={Utils.ColorToHex(ranked ? Color.green : Color.gray)}>({(ranked ? "Ranked" : "Unranked")})</color>";
         }
 
         str += "\n\n"
@@ -125,11 +123,11 @@ internal sealed class ChartInfo
         if (root.TryGetProperty("bpm", out var bpm))
         {
             var str = bpm.GetString();
-            BPM = string.IsNullOrWhiteSpace(str) ? Placeholder : str;
+            BPM = string.IsNullOrWhiteSpace(str) ? "100" : str;
         }
         else
         {
-            BPM = Placeholder;
+            BPM = "100";
         }
 
         BaseScene = root.TryGetProperty("scene", out var scene) ? Utils.SceneFromString(scene.GetString()) : Scene.Unknown;
@@ -210,7 +208,7 @@ internal sealed class ChartInfo
     {
         try
         {
-            var json = Chart.GetFromTemp(InfoFile);
+            var json = Chart.GetFromTemp(InfoFile, true);
             if (json == null) return;
             RefreshFromJson(json);
         }
@@ -263,9 +261,44 @@ internal sealed class ChartInfo
     internal ChartInfo(Chart chart)
     {
         Chart = chart;
-        LevelDesigners = new();
-        Difficulties = new();
 
-        RefreshFromAlbum();
+        if (chart.Album != null)
+        {
+            LevelDesigners = new();
+            Difficulties = new();
+            RefreshFromAlbum();
+        }
+        else
+        {
+            LevelDesigners = new()
+            {
+                [0] = "?",
+                [1] = "?",
+                [2] = "?",
+                [3] = "?",
+                [4] = "?",
+                [5] = "?",
+            };
+            Difficulties = new()
+            {
+                [1] = "0",
+                [2] = "?",
+                [3] = "0",
+                [4] = "0",
+                [5] = "0",
+            };
+
+            Name = Placeholder;
+            Author = Placeholder;
+            BPM = "100";
+            BaseScene = Scene.SpaceStation;
+            Tags = new string[] { };
+            HiddenUnlockMethod = HiddenUnlockMethod.CLICK;
+            HiddenUnlockType = HiddenUnlockType.Default;
+            HiddenUnlockMessage = HiddenPlaceholder;
+            SceneEgg = CustomAlbums.Data.SceneEgg.SceneEggs.None;
+
+            SaveToTemp();
+        }
     }
 }

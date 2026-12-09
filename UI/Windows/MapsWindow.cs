@@ -56,12 +56,6 @@ internal sealed class MapsWindow : Window
         base.OnShow(_);
     }
 
-    internal override void OnClose(BaseWindow _)
-    {
-        BulletinExtension.ToggleCover(false);
-        base.OnClose(_);
-    }
-
     internal override void CreateButtons()
     {
         if (CurrentChart == null) return;
@@ -71,19 +65,21 @@ internal sealed class MapsWindow : Window
 
         for (byte diff = 1; diff <= 5; diff++)
         {
-            var color = Palette.DifficultyColors[diff];
+            if (!CurrentChart.Maps.TryGetValue(diff, out var map)) continue;
 
-            if (CurrentChart.Maps.TryGetValue(diff, out var map))
-            {
-                //var button = AddButton(Utils.PaintText($"{Utils.DifficultyNames[diff]} {map.Level}★", color), OnMapEdit);
-                var button = AddButton($"{Utils.DifficultyNames[diff]} {map.Level}★", OnMapEdit);
-                ButtonsMaps.Add(button, map);
-            }
-            else
-            {
-                var button = AddButton(Utils.PaintText($"< Add {Utils.DifficultyNames[diff]} difficulty >", color), OnMapCreate);
-                AddButtonsDifficulties.Add(button, diff);
-            }
+            var color = Palette.DifficultyColors[diff];
+            //var button = AddButton(Utils.PaintText($"{Utils.DifficultyNames[diff]} {map.Level}★", color), OnMapEdit);
+            var button = AddButton($"{Utils.DifficultyNames[diff]} {map.Level}★", OnMapEdit);
+            ButtonsMaps.Add(button, map);
+        }
+
+        for (byte diff = 1; diff <= 5; diff++)
+        {
+            if (CurrentChart.Maps.ContainsKey(diff)) continue;
+
+            var color = Palette.DifficultyColors[diff];
+            var button = AddButton(Utils.PaintText($"< Add {Utils.DifficultyNames[diff]} difficulty >", color), OnMapCreate);
+            AddButtonsDifficulties.Add(button, diff);
         }
     }
 

@@ -1,20 +1,19 @@
 ﻿using ChartManager.Static;
 using CustomAlbums.Managers;
-using Harmony;
 using UnityEngine;
 
 namespace ChartManager.Data.Charts;
 
 internal sealed class ChartAssets
 {
-    private const string CoverFile = "cover.png";
-    private static readonly string[] DemoFiles = { "demo.ogg", "demo.mp3" };
-    private static readonly string[] MusicFiles = { "music.ogg", "music.mp3" };
+    internal const string CoverFile = "cover.png";
+    internal static readonly string[] DemoFiles = { "demo.ogg", "demo.mp3" };
+    internal static readonly string[] MusicFiles = { "music.ogg", "music.mp3" };
     internal static readonly string[] AssetNames = DemoFiles.Concat(MusicFiles).Append(CoverFile).ToArray();
 
     internal readonly Chart Chart;
 
-    internal Sprite? AlbumCover => Chart.Album == null ? null : Chart.Album.Cover;
+    internal Sprite? AlbumCover => Chart.Album == null ? CustomAlbums.Data.Album.DefaultCover : Chart.Album.Cover;
     private Sprite? Cover;
     internal Sprite? GetCover()
     {
@@ -25,7 +24,7 @@ internal sealed class ChartAssets
         return Cover;
     }
 
-    internal AudioClip? AlbumDemo => Chart.Album == null ? null : Chart.Album.Demo;
+    internal AudioClip? AlbumDemo => Chart.Album?.Demo;
     private AudioClip? Demo;
     internal AudioClip? GetDemo()
     {
@@ -36,7 +35,7 @@ internal sealed class ChartAssets
         return Demo;
     }
 
-    internal AudioClip? AlbumMusic => Chart.Album == null ? null : Chart.Album.Music;
+    internal AudioClip? AlbumMusic => Chart.Album?.Music;
     private AudioClip? Music;
     internal AudioClip? GetMusic()
     {
@@ -92,8 +91,6 @@ internal sealed class ChartAssets
 
     internal void FromPathToTemp(string assetName, string path)
     {
-        if (Chart.Album == null) return;
-
         var targetPath = Path.Combine(Chart.GetTempFolder().FullName, $"{assetName}{Path.GetExtension(path)}");
         File.Copy(path, targetPath, overwrite: true);
 
@@ -148,7 +145,7 @@ internal sealed class ChartAssets
         {
             Chart.WriteToTemp(CoverFile, cover);
         }
-        Cover = AlbumCover;
+        Cover = null;
 
         // Demo
         foreach (var demoFile in DemoFiles)
@@ -160,7 +157,7 @@ internal sealed class ChartAssets
                 break;
             }
         }
-        Demo = AlbumDemo;
+        Demo = null;
 
         // Music
         foreach (var musicFile in MusicFiles)
@@ -172,7 +169,7 @@ internal sealed class ChartAssets
                 break;
             }
         }
-        Music = AlbumMusic;
+        Music = null;
     }
 
     internal void FromTempToAlbum()

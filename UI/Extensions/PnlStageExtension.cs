@@ -1,10 +1,8 @@
-﻿using ChartManager.Data.Charts;
-using ChartManager.Managers;
+﻿using ChartManager.Managers;
 using ChartManager.Static;
 using ChartManager.UI.Buttons;
 using CustomAlbums.Managers;
 using HarmonyLib;
-using Il2CppAssets.Scripts.Database;
 using Il2CppAssets.Scripts.UI.Panels;
 using PopupLib.UI;
 using UnityEngine;
@@ -19,11 +17,7 @@ internal static class PnlStageExtension
     internal static ImageButton CreateButton;
     internal static ImageButton ManageButton;
     internal static ImageButton EditButton;
-
-    internal static void JumpToChart(Chart chart)
-    {
-        JumpToChart(chart.Album.Uid);
-    }
+    internal static ImageButton InfoButton;
 
     internal static void JumpToChart(string uid)
     {
@@ -41,7 +35,7 @@ internal static class PnlStageExtension
             new Vector2(1f, 1f),
             () =>
             {
-                PopupUtils.ShowInfo("Coming soon...");
+                UIManager.AddWindow.Show();
             }
         );
         CreateButton.Update(Palette.Yellow3, Palette.Yellow1);
@@ -78,45 +72,102 @@ internal static class PnlStageExtension
         EditButton.Update(Palette.Purple3, Palette.Purple1);
         EditButton.CreateOutline(4, Palette.Purple2);
 
+        InfoButton = new(
+            AssetManager.GetImageAsset("Icons.BtnInfo.png").Sprite, "CustomInfo",
+            PnlInfo.transform,
+            new Vector2(170f, 65f),
+            new Vector2(80f, 80f),
+            new Vector2(0.5f, 0.5f),
+            () =>
+            {
+                var chart = MainManager.GetChart(MainManager.CurrentUid);
+                if (chart.WebsiteId == null) return;
+
+                SystemManager.StartProcess($"https://mdmc.moe/chart/{chart.WebsiteId}");
+            }
+        );
+        InfoButton.BaseImage.enabled = false;
+
         // Move the vanilla copy button
         var btnCopyRect = PnlInfo.transform.Find("BtnCopy").GetComponent<RectTransform>();
         btnCopyRect.anchoredPosition = new(-1300f, 125f);
     }
-}
 
-
-[HarmonyPatch(typeof(PnlStage), nameof(PnlStage.OnBtnPlayClicked))]
-internal static class PnlStagePlayPatch
-{
-    private static void SaveAndPlay()
+    [HarmonyPatch(typeof(PnlStage), nameof(PnlStage.OnBtnPlayClicked))]
+    private static class PnlStagePlayPatch
     {
-        var chart = MainManager.GetChart(MainManager.CurrentUid);
-        if (chart != null)
+        private static void SaveAndPlay()
         {
-            chart.SaveChanges();
-            PopupUtils.ShowInfo("Saved!");
+            var chart = MainManager.GetChart(MainManager.CurrentUid);
+            if (chart != null)
+            {
+                if (chart.SaveChanges())
+                    PopupUtils.ShowInfo("Saved!");
+                else
+                    PopupUtils.ShowInfo("Failed to save!");
+            }
+            Panel.OnBtnPlayClicked();
         }
-        PnlStageExtension.Panel.OnBtnPlayClicked();
+
+        private static readonly Confirmation UnsavedConfirmation = new("Unsaved progress", "You have unsaved changes. Would you like to save them first?", SaveAndPlay);
+
+        private static bool Prefix(PnlStage __instance)
+        {
+            var chart = MainManager.GetChart(MainManager.CurrentUid);
+            if (chart == null || !chart.Edited) return true;
+
+            UnsavedConfirmation.Show();
+            return false;
+        }
     }
 
-    private static readonly Confirmation UnsavedConfirmation = new("Unsaved progress", "You have unsaved changes. Would you like to save them first?", SaveAndPlay);
+    private static GameObject StageAchievementButton;
+    private static GameObject EmptyAchievementButton;
 
-    private static bool Prefix(PnlStage __instance)
+    [HarmonyPatch(typeof(PnlStage), nameof(PnlStage.Awake))]
+    private static class PnlStageAwakePatch
     {
-        var chart = MainManager.GetChart(MainManager.CurrentUid);
-        if (chart == null || !chart.Edited) return true;
-
-        UnsavedConfirmation.Show();
-        return false;
+        private static void Postfix()
+        {
+            StageAchievementButton = GameObject.Find("UI/Standerd/PnlStage/StageUi/Info/BtnStageAchievement");
+            EmptyAchievementButton = GameObject.Find("UI/Standerd/PnlStage/StageUi/Info/ImgEmptyAchievement");
+        }
     }
-}
 
-[HarmonyPatch(typeof(PnlStage), nameof(PnlStage.Update))]
-internal static class PnlStageUpdatePatch
-{
-    private static void Postfix(PnlStage __instance)
+    [HarmonyPatch(typeof(PnlStage), nameof(PnlStage.Update))]
+    private static class PnlStageUpdatePatch
     {
-        // Disable edit button if the selected cell is random/non-custom
-        PnlStageExtension.EditButton?.GameObject.SetActive(GlobalDataBase.dbMusicTag.CurMusicInfo().albumIndex == AlbumManager.Uid);
+        private static string LastUid;
+
+        private static void Postfix(PnlStage __instance)
+        {
+            var uid = MainManager.CurrentUid;
+            if (LastUid == uid) return;
+            LastUid = uid;
+
+            var isCustom = uid.StartsWith(AlbumManager.Uid.ToString());
+            EditButton?.GameObject.SetActive(isCustom);
+
+            if (isCustom)
+            {
+                StageAchievementButton.SetActive(false);
+
+                var chart = MainManager.GetChart(uid);
+                _ = Task.Run(async () =>
+                {
+                    var onWebsite = await chart.IsOnWebsiteAsync();
+                    Dispatcher.Do(() =>
+                    {
+                        EmptyAchievementButton.SetActive(!onWebsite);
+                        InfoButton.GameObject.SetActive(onWebsite);
+                    });
+                });
+            }
+            else
+            {
+                InfoButton.GameObject.SetActive(false);
+            }
+        }
     }
+
 }

@@ -1,8 +1,4 @@
-﻿using ChartManager.Managers;
-using Il2CppSystem.IO;
-using MelonLoader;
-using System.Diagnostics;
-using System.Runtime.CompilerServices;
+﻿using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -10,7 +6,7 @@ namespace ChartManager.Static;
 
 internal enum FormatGroup
 {
-    All, Cover, Demo, Music, Map, Info, Talk, Cinema, Video
+    All, Chart, ChartPack, Cover, Demo, Music, Map, Info, Talk, Cinema, Video
 }
 
 internal static class FileDialog
@@ -21,6 +17,12 @@ internal static class FileDialog
     {
         [FormatGroup.All] =
         "Chart files\0cover.png;demo.ogg;demo.mp3;music.ogg;music.mp3;map?.bms;info.json;map?.talk;cinema.json;*.mp4",
+
+        [FormatGroup.Chart] =
+        "Chart (*.mdm)\0*.mdm",
+
+        [FormatGroup.ChartPack] =
+        "Chart pack (*.mdp)\0*.mdp",
 
         [FormatGroup.Cover] =
         "Cover file (*.png)\0cover.png",
@@ -98,18 +100,18 @@ internal static class FileDialog
 
         foreach (var format in formats)
         {
-            sb.Append(FormatGroupDescriptions[format]);
-            sb.Append('\0');
+            _ = sb.Append(FormatGroupDescriptions[format]);
+            _ = sb.Append('\0');
         }
 
-        sb.Append('\0');
+        _ = sb.Append('\0');
 
         return sb.ToString();
     }
 
     internal static void OpenFile(Action<string> onOpen, FormatGroup[] formats, string title = "Select a file", string? directory = null)
     {
-        Task.Run(async () =>
+        _ = Task.Run(async () =>
         {
             OpenFile_(onOpen, BuildFilter(formats), title, directory);
         });
@@ -117,7 +119,7 @@ internal static class FileDialog
 
     internal static void OpenFile(Action<string> onOpen, FormatGroup format, string title = "Select a file", string? directory = null)
     {
-        Task.Run(async () =>
+        _ = Task.Run(async () =>
         {
             OpenFile_(onOpen, BuildFilter(new[] { format }), title, directory);
         });
@@ -130,10 +132,10 @@ internal static class FileDialog
 
     private static void OpenFile_(Action<string> onOpen, string filter, string title, string? directory = null)
     {
-        IntPtr filterPtr = IntPtr.Zero;
-        IntPtr titlePtr = IntPtr.Zero;
-        IntPtr directoryPtr = IntPtr.Zero;
-        IntPtr fileBuffer = IntPtr.Zero;
+        var filterPtr = IntPtr.Zero;
+        var titlePtr = IntPtr.Zero;
+        var directoryPtr = IntPtr.Zero;
+        var fileBuffer = IntPtr.Zero;
 
         try
         {
@@ -148,7 +150,7 @@ internal static class FileDialog
             fileBuffer = Marshal.AllocHGlobal(bufferSize * 2);
 
             // Initialize the output buffer.
-            for (int i = 0; i < bufferSize; i++)
+            for (var i = 0; i < bufferSize; i++)
                 Marshal.WriteInt16(fileBuffer, i * 2, 0);
 
             var ofn = new OPENFILENAME
@@ -180,7 +182,7 @@ internal static class FileDialog
 
             if (NativeFileDialog.GetOpenFileNameW(ref ofn))
             {
-                string? path = Marshal.PtrToStringUni(fileBuffer);
+                var path = Marshal.PtrToStringUni(fileBuffer);
                 if (!string.IsNullOrEmpty(path))
                 {
                     Dispatcher.Do(() =>
@@ -191,7 +193,7 @@ internal static class FileDialog
             }
             else
             {
-                uint error = NativeFileDialog.CommDlgExtendedError();
+                var error = NativeFileDialog.CommDlgExtendedError();
                 if (error != 0) Log.Error($"Dialog error: 0x{error:X}");
             }
         }

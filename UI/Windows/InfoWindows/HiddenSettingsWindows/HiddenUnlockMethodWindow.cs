@@ -48,12 +48,6 @@ internal sealed class HiddenUnlockMethodWindow : Window
         base.OnShow(_);
     }
 
-    internal override void OnClose(BaseWindow _)
-    {
-        BulletinExtension.ToggleCover(false);
-        base.OnClose(_);
-    }
-
     internal override void CreateButtons()
     {
         foreach (var method_ in Enum.GetValues(typeof(HiddenUnlockMethod)))

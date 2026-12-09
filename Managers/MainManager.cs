@@ -10,7 +10,6 @@ using PopupLib.UI;
 using PopupLib.UI.Windows;
 using System.IO.Compression;
 using System.Reflection;
-using System.Security;
 
 namespace ChartManager.Managers;
 
@@ -20,7 +19,7 @@ internal static class MainManager
     internal static string CurrentUid => GlobalDataBase.dbMusicTag.CurMusicInfo().uid;
 
     // TODO: Remove later
-    private static MessageWindow RestartMessage = new(new("Done. Restart Muse Dash to access the chart.")) { AutoReset = true };
+    private static readonly MessageWindow RestartMessage = new(new("Done. Restart Muse Dash to access the chart.")) { AutoReset = true };
 
     internal static void ToFolderChart(Chart chart)
     {
@@ -31,7 +30,7 @@ internal static class MainManager
             return;
         }
 
-        var defPath = Path.Combine(AlbumManager.SearchPath, Path.GetFileNameWithoutExtension(oldAlbum.Path));
+        var defPath = Path.Combine(AlbumManager.SearchPath, Path.GetFileNameWithoutExtension(oldAlbum != null ? oldAlbum.Path : chart.Info.Name));
         var path = defPath;
         var tries = 1;
 
@@ -42,9 +41,9 @@ internal static class MainManager
         }
 
         var success = true;
-        PnlCloudExtension.Start("Converting...");
+        PnlCloudExtension.Start("Saving...");
 
-        Task.Run(async () =>
+        _ = Task.Run(async () =>
         {
             try
             {
@@ -53,7 +52,7 @@ internal static class MainManager
                 {
                     try
                     {
-                        var tempPath = Path.Combine(SystemManager.TempDirectory.FullName, oldAlbum.AlbumName);
+                        var tempPath = Path.Combine(SystemManager.TempDirectory.FullName, oldAlbum != null ? oldAlbum.AlbumName : Guid.NewGuid().ToString());
                         folder = SystemManager.CopyDirectoryRecursively(chart.GetTempFolder().FullName, tempPath);
 
                         chart.Delete();
@@ -67,11 +66,7 @@ internal static class MainManager
 
                 await Task.Delay(1500);
 
-                if (folder != null)
-                {
-                    folder.MoveTo(path);
-                    // HotReloadManaget.AlbumsToAdd.Enqueue(path)...
-                }
+                folder?.MoveTo(path);
             }
             catch (Exception ex)
             {
@@ -83,7 +78,7 @@ internal static class MainManager
             {
                 PnlCloudExtension.Finish(success);
                 if (success)
-                    RestartMessage.Show();
+                    _ = RestartMessage.Show();
                 else
                     PopupUtils.ShowInfo("Failed to convert the chart");
             });
@@ -111,9 +106,9 @@ internal static class MainManager
         path += ".mdm";
 
         var success = true;
-        PnlCloudExtension.Start("Converting...");
+        PnlCloudExtension.Start("Saving...");
 
-        Task.Run(async () => 
+        _ = Task.Run(async () =>
         {
             try
             {
@@ -137,7 +132,7 @@ internal static class MainManager
 
                 await Task.Delay(1500);
 
-                if (tempPath != null) 
+                if (tempPath != null)
                     File.Move(tempPath, path, overwrite: true);
             }
             catch (Exception ex)
@@ -150,7 +145,7 @@ internal static class MainManager
             {
                 PnlCloudExtension.Finish(success);
                 if (success)
-                    RestartMessage.Show();
+                    _ = RestartMessage.Show();
                 else
                     PopupUtils.ShowInfo("Failed to convert the chart");
             });
@@ -166,17 +161,18 @@ internal static class MainManager
     {
         try
         {
-            var info = new Chart(album);
-            Charts.Add(album.Uid, info);
+            var chart = new Chart(album);
+            Charts.Add(album.Uid, chart);
         }
         catch (Exception ex)
         {
-            Log.Error($"Failed to initialize the info for {album.AlbumName}", ex);
+            Log.Error($"Failed to initialize chart for {album.AlbumName}", ex);
         }
     }
 
     internal static void RemoveChart(Chart chart)
     {
+        if (chart.Album == null) return;
         var key = chart.Album.Uid;
         if (!Charts.ContainsKey(key)) return;
         _ = Charts.Remove(key);

@@ -23,7 +23,7 @@ public class Main : MelonMod
         switch (CurrentScene)
         {
             case "UISystem_PC":
-                UIManager.BuildUI();
+                UIManager.BuildMainUI();
                 break;
             case "GameMain":
                 break;
@@ -33,7 +33,7 @@ public class Main : MelonMod
     public override void OnLateInitializeMelon()
     {
         AssetManager.Init();
-        UIManager.BuildWindows();
+        UIManager.InitWindows();
     }
 
     public override void OnInitializeMelon()

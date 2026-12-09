@@ -24,6 +24,7 @@ internal sealed class InfoWindow : Window
     private ForumObject HiddenButton;
     private ForumObject SceneEggButton;
     private ForumObject EditManuallyButton;
+    private ForumObject LoadButton;
 
     private readonly InputWindow NameInput;
     private readonly InputWindow NameRomanizedInput;
@@ -85,19 +86,33 @@ internal sealed class InfoWindow : Window
     {
         PopupUtils.ShowInfo("Opening info.json...");
         SystemManager.StartProcess(Path.Combine(CurrentChart.GetTempFolder().FullName, "info.json"));
-        return;
+    }
+
+    private void OnLoadFile(ForumObject _)
+    {
+        if (CurrentInfo == null) return;
+
+        FileDialog.OpenFile((string path) =>
+        {
+            try
+            {
+                File.Copy(path, Path.Combine(CurrentChart.GetTempFolder().FullName, "info.json"), overwrite: true);
+                CurrentInfo.RefreshFromTemp();
+            }
+            catch (Exception ex)
+            {
+                var msg = "Failed to load info from file";
+                Log.Error(msg, ex);
+                PopupUtils.ShowInfo(msg);
+            }
+        },
+        FormatGroup.Info, $"Select an info file");
     }
 
     internal override void OnShow(BaseWindow _)
     {
         BulletinExtension.ToggleCover(true, CurrentChart.Assets.GetCover());
         base.OnShow(_);
-    }
-
-    internal override void OnClose(BaseWindow _)
-    {
-        BulletinExtension.ToggleCover(false);
-        base.OnClose(_);
     }
 
     internal override void CreateButtons()
@@ -112,6 +127,7 @@ internal sealed class InfoWindow : Window
         SceneEggButton = AddButton("Scene Egg", UIManager.SceneEggWindow);
 
         EditManuallyButton = AddButton(Utils.PaintText("< Edit manually >", Palette.Yellow1), OnManualEdit);
+        LoadButton = AddButton(Utils.PaintText("< Load from file >", Palette.Yellow1), OnLoadFile);
     }
 
     internal InfoWindow() : base("Info", null, UIManager.ChartWindow)

@@ -1,7 +1,7 @@
-﻿using ChartManager.Data;
-using ChartManager.Static;
+﻿using ChartManager.Static;
 using System.Diagnostics;
 using System.IO.Compression;
+using System.Text;
 
 namespace ChartManager.Managers;
 
@@ -15,12 +15,12 @@ internal static class SystemManager
         var info = new DirectoryInfo(targetPath);
         info.Create();
 
-        foreach (string dirPath in Directory.GetDirectories(sourcePath, "*", SearchOption.AllDirectories))
+        foreach (var dirPath in Directory.GetDirectories(sourcePath, "*", SearchOption.AllDirectories))
         {
-            Directory.CreateDirectory(dirPath.Replace(sourcePath, targetPath));
+            _ = Directory.CreateDirectory(dirPath.Replace(sourcePath, targetPath));
         }
 
-        foreach (string filePath in Directory.GetFiles(sourcePath, "*.*", SearchOption.AllDirectories))
+        foreach (var filePath in Directory.GetFiles(sourcePath, "*.*", SearchOption.AllDirectories))
         {
             File.Copy(filePath, filePath.Replace(sourcePath, targetPath), true);
         }
@@ -31,7 +31,7 @@ internal static class SystemManager
     internal static string GetFromZip(ZipArchive zip, string fileName)
     {
         var entry = zip.GetEntry(fileName);
-        using var reader = new StreamReader(entry.Open());
+        using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
         return reader.ReadToEnd();
     }
 
@@ -42,7 +42,7 @@ internal static class SystemManager
 
         var newEntry = zip.CreateEntry(fileName);
 
-        using var writer = new StreamWriter(newEntry.Open());
+        using var writer = new StreamWriter(newEntry.Open(), Encoding.UTF8);
         writer.Write(data);
     }
 

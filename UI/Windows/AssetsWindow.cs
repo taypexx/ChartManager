@@ -26,13 +26,13 @@ internal sealed class AssetsWindow : Window
 
     private void OnCoverSelect(ForumObject _)
     {
-        FileDialog.OpenFile(new ((string path) => 
+        FileDialog.OpenFile(new((string path) =>
         {
             if (CurrentAssets == null || !File.Exists(path)) return;
             CurrentAssets.FromPathToTemp("cover", path);
 
             if (Base.Activated) Refresh();
-        }), 
+        }),
         FormatGroup.Cover);
     }
 
@@ -60,12 +60,6 @@ internal sealed class AssetsWindow : Window
     {
         BulletinExtension.ToggleCover(true, CurrentAssets?.GetCover());
         base.OnShow(_);
-    }
-
-    internal override void OnClose(BaseWindow _)
-    {
-        BulletinExtension.ToggleCover(false);
-        base.OnClose(_);
     }
 
     internal override void CreateButtons()

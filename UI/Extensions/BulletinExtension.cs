@@ -35,10 +35,7 @@ internal static class BulletinExtension
     internal static void ToggleCover(bool state, Sprite cover = null)
     {
         CoverImage.gameObject.SetActive(state);
-        if (cover != null)
-        {
-            CoverImage.sprite = cover;
-        }
+        CoverImage.sprite = cover;
     }
 
     internal static void Toggle(bool state, bool enableBackButton = true)
@@ -46,6 +43,7 @@ internal static class BulletinExtension
         Title.gameObject.SetActive(state);
         BackButton.gameObject.SetActive(state && enableBackButton);
         ExitButton.gameObject.SetActive(state);
+        if (!state) ToggleCover(false);
     }
 
     private static Button CreateTopButton(Sprite sprite, Vector2 anchoredPosition, UnityAction action)
