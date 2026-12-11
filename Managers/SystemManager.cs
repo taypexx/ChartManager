@@ -1,4 +1,5 @@
 ﻿using ChartManager.Static;
+using CustomAlbums.Utilities;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text;
@@ -35,15 +36,31 @@ internal static class SystemManager
         return reader.ReadToEnd();
     }
 
+    internal static byte[] GetBytesFromZip(ZipArchive zip, string fileName)
+    {
+        var entry = zip.GetEntry(fileName);
+        using var stream = entry.Open().ToMemoryStream();
+        return stream.ReadFully();
+    }
+
     internal static void WriteToZip(ZipArchive zip, string fileName, string data)
     {
         var oldEntry = zip.GetEntry(fileName);
         oldEntry?.Delete();
 
-        var newEntry = zip.CreateEntry(fileName);
+        var newEntry = zip.CreateEntry(fileName, CompressionLevel.NoCompression);
 
         using var writer = new StreamWriter(newEntry.Open(), Encoding.UTF8);
         writer.Write(data);
+    }
+
+    internal static void WriteBytesToZip(ZipArchive zip, string fileName, byte[] data)
+    {
+        var oldEntry = zip.GetEntry(fileName);
+        oldEntry?.Delete();
+
+        var newEntry = zip.CreateEntry(fileName, CompressionLevel.NoCompression);
+        newEntry.Open().Write(data, 0, data.Length);
     }
 
     public static void StartProcess(string fileName)

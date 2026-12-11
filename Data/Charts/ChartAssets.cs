@@ -140,20 +140,20 @@ internal sealed class ChartAssets
         if (Chart.Album == null) return;
 
         // Cover
-        var cover = Chart.GetFromAlbum(CoverFile);
+        var cover = Chart.GetBytesFromAlbum(CoverFile);
         if (cover != null)
         {
-            Chart.WriteToTemp(CoverFile, cover);
+            Chart.WriteBytesToTemp(CoverFile, cover);
         }
         Cover = null;
 
         // Demo
         foreach (var demoFile in DemoFiles)
         {
-            var demo = Chart.GetFromAlbum(demoFile, true);
+            var demo = Chart.GetBytesFromAlbum(demoFile, true);
             if (demo != null)
             {
-                Chart.WriteToTemp(demoFile, demo);
+                Chart.WriteBytesToTemp(demoFile, demo);
                 break;
             }
         }
@@ -162,10 +162,10 @@ internal sealed class ChartAssets
         // Music
         foreach (var musicFile in MusicFiles)
         {
-            var music = Chart.GetFromAlbum(musicFile, true);
+            var music = Chart.GetBytesFromAlbum(musicFile, true);
             if (music != null)
             {
-                Chart.WriteToTemp(musicFile, music);
+                Chart.WriteBytesToTemp(musicFile, music);
                 break;
             }
         }
@@ -177,19 +177,19 @@ internal sealed class ChartAssets
         if (Chart.Album == null) return;
 
         // Cover
-        var cover = Chart.GetFromTemp(CoverFile);
+        var cover = Chart.GetBytesFromTemp(CoverFile);
         if (cover != null)
         {
-            Chart.WriteToAlbum(CoverFile, cover);
+            Chart.WriteBytesToAlbum(CoverFile, cover);
         }
 
         // Demo
         foreach (var demoFile in DemoFiles)
         {
-            var demo = Chart.GetFromTemp(demoFile, true);
+            var demo = Chart.GetBytesFromTemp(demoFile, true);
             if (demo != null)
             {
-                Chart.WriteToAlbum(demoFile, demo);
+                Chart.WriteBytesToAlbum(demoFile, demo);
                 break;
             }
         }
@@ -197,10 +197,10 @@ internal sealed class ChartAssets
         // Music
         foreach (var musicFile in MusicFiles)
         {
-            var music = Chart.GetFromTemp(musicFile, true);
+            var music = Chart.GetBytesFromTemp(musicFile, true);
             if (music != null)
             {
-                Chart.WriteToAlbum(musicFile, music);
+                Chart.WriteBytesToAlbum(musicFile, music);
                 break;
             }
         }

@@ -342,7 +342,25 @@ internal sealed class Chart
         try
         {
             var path = Path.Combine(GetTempFolder().FullName, fileName);
-            return !File.Exists(path) ? throw new FileNotFoundException("File doesn't exist.") : File.ReadAllText(path, Encoding.UTF8);
+            if (!File.Exists(path)) throw new FileNotFoundException("File doesn't exist.");
+
+            return File.ReadAllText(path, Encoding.UTF8);
+        }
+        catch (Exception ex)
+        {
+            if (!silent) Log.Error($"Failed to get {fileName} from the {Album.AlbumName} temp folder", ex);
+        }
+        return null;
+    }
+
+    internal byte[]? GetBytesFromTemp(string fileName, bool silent = false)
+    {
+        try
+        {
+            var path = Path.Combine(GetTempFolder().FullName, fileName);
+            if (!File.Exists(path)) throw new FileNotFoundException("File doesn't exist.");
+
+            return File.ReadAllBytes(path);
         }
         catch (Exception ex)
         {
@@ -357,6 +375,19 @@ internal sealed class Chart
         {
             var path = Path.Combine(GetTempFolder().FullName, fileName);
             File.WriteAllText(path, data, Encoding.UTF8);
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Failed to write {fileName} to the {Album.AlbumName} temp folder", ex);
+        }
+    }
+
+    internal void WriteBytesToTemp(string fileName, byte[] data)
+    {
+        try
+        {
+            var path = Path.Combine(GetTempFolder().FullName, fileName);
+            File.WriteAllBytes(path, data);
         }
         catch (Exception ex)
         {
@@ -419,6 +450,43 @@ internal sealed class Chart
         return null;
     }
 
+    internal byte[]? GetBytesFromAlbum(string fileName, bool silent = false)
+    {
+        if (Album == null) return null;
+        try
+        {
+            if (!Album.HasFile(fileName))
+            {
+                throw new FileNotFoundException("File doesn't exist.");
+            }
+
+            switch (Album)
+            {
+                case ArchiveAlbum:
+                    using (var mdm = ZipFile.Open(Album.Path, ZipArchiveMode.Read))
+                    {
+                        return SystemManager.GetBytesFromZip(mdm, fileName);
+                    }
+                case PackAlbum:
+                    using (var mdp = ZipFile.Open(Album.Path, ZipArchiveMode.Read))
+                    {
+                        using var mdm = Utils.GetNestedZip(mdp, ((PackAlbum)Album).PackAlbumName + ".mdm", ZipArchiveMode.Read);
+                        return SystemManager.GetBytesFromZip(mdm, fileName);
+                    }
+                case FolderAlbum:
+                    var path = Path.Combine(Album.Path, fileName);
+                    return File.ReadAllBytes(path);
+                default:
+                    throw new Exception("Unknown album type.");
+            }
+        }
+        catch (Exception ex)
+        {
+            if (!silent) Log.Error($"Failed to get {fileName} to the {Album.AlbumName}", ex);
+        }
+        return null;
+    }
+
     internal void WriteToAlbum(string fileName, string data)
     {
         if (Album == null) return;
@@ -442,6 +510,40 @@ internal sealed class Chart
                 case FolderAlbum:
                     var path = Path.Combine(Album.Path, fileName);
                     File.WriteAllText(path, data, Encoding.UTF8);
+                    break;
+                default:
+                    throw new Exception("Unknown album type.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Failed to write {fileName} to the {Album.AlbumName}", ex);
+        }
+    }
+
+    internal void WriteBytesToAlbum(string fileName, byte[] data)
+    {
+        if (Album == null) return;
+        try
+        {
+            switch (Album)
+            {
+                case ArchiveAlbum:
+                    using (var mdm = ZipFile.Open(Album.Path, ZipArchiveMode.Update))
+                    {
+                        SystemManager.WriteBytesToZip(mdm, fileName, data);
+                    }
+                    break;
+                case PackAlbum:
+                    using (var mdp = ZipFile.Open(Album.Path, ZipArchiveMode.Update))
+                    {
+                        using var mdm = Utils.GetNestedZip(mdp, ((PackAlbum)Album).PackAlbumName + ".mdm", ZipArchiveMode.Update);
+                        SystemManager.WriteBytesToZip(mdm, fileName, data);
+                    }
+                    break;
+                case FolderAlbum:
+                    var path = Path.Combine(Album.Path, fileName);
+                    File.WriteAllBytes(path, data);
                     break;
                 default:
                     throw new Exception("Unknown album type.");
