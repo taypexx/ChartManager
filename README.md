@@ -19,14 +19,14 @@ You can:
 To edit a chart click on the edit button or
 open the custom charts list and select one.
 
-Note: You cannot only edit the folder charts. 
+Note: You cannot only edit folder charts. 
 To edit archive charts you must convert them first.
 
 ![image](Assets/Readme/2.png)
 
 You will be presented with the editing window.
 
-Here you can change pick assets, edit info, manage maps and more.
+Here you can pick assets, edit info, manage maps and more.
 
 ![image](Assets/Readme/3.png)
 
@@ -61,7 +61,7 @@ They are managed automatically when you add/edit/delete maps.
 
 In the maps window you can manage all of your maps and their properties.
 
-Click on existing difficulties to edit their maps and info
+Click on the existing difficulties to edit their maps and info
 or add new ones by clicking `< Add difficulty >`.
 
 You can edit the selected map or load it from file just like the info file.
@@ -92,7 +92,7 @@ Depending on the chart you will have one of he two additional options:
 
 These buttons convert the current chart to a new form.
 
-Unfortunately, hot reload cannot process the conversion properly,
+Unfortunately, CustomAlbums hot reload cannot process the conversion properly (at least for now),
 so you have to restart the game to access the chart.
 
 And lastly, you can click `< Show in explorer >` to quickly access the chart in the file explorer
@@ -107,6 +107,8 @@ and
 installed to run this mod. 
 
 Save them to your mods folder and you're all set.
+
+And of course, to have custom charts in your game, you must have [CustomAlbums](https://github.com/MDMods/CustomAlbums).
 
 Also note that this mod is still in development.
 
