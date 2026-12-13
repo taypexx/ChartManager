@@ -124,5 +124,6 @@ internal static class BulletinExtension
         coverRect.anchoredPosition3D = new(20f, 0f, 0f);
 
         CoverImage = coverGameObject.AddComponent<Image>();
+        ToggleCover(false);
     }
 }

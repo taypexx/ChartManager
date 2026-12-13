@@ -9,7 +9,7 @@ public class Main : MelonMod
 {
     public const string ModName = "ChartManager";
     public const string ModDescription = "Find, create and delete charts through muse dash.";
-    public const string Version = "1.0.0";
+    public const string Version = "1.0.2";
     public const string Author = "taypexx";
     private static readonly string[] Dependencies = { "CustomAlbums", "LocalizeLib", "PopupLib" };
 

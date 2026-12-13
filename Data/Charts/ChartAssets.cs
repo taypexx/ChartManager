@@ -77,7 +77,7 @@ internal sealed class ChartAssets
             var isOgg = path.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase);
             var bytes = File.ReadAllBytes(path);
             var ms = new MemoryStream(bytes);
-            var name = $"{Chart.Album.AlbumName}_ChartManagerAudio";
+            var name = $"{(Chart.Album != null ? Chart.Album.AlbumName : Guid.NewGuid().ToString())}_ChartManagerAudio";
 
             var clip = isOgg ? AudioManager.LoadClipFromOgg(ms, name) : AudioManager.LoadClipFromMp3(ms, name);
             return clip;
