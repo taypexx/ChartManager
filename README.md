@@ -109,6 +109,8 @@ installed to run this mod.
 Save them to your mods folder and you're all set.
 
 And of course, to have custom charts in your game, you must have [CustomAlbums](https://github.com/MDMods/CustomAlbums).
+To edit charts you also need the charting software installed. You can get it in the [MDMC discord server](https://discord.gg/mdmc).
+Your `.bms` files must be associated with the map editor.
 
 Also note that this mod is still in development.
 
