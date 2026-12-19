@@ -40,44 +40,38 @@ internal static class MainManager
             tries++;
         }
 
-        var success = true;
         PnlCloudExtension.Start("Saving...");
 
         _ = Task.Run(async () =>
         {
-            try
-            {
-                DirectoryInfo folder = null;
-                Dispatcher.Do(() =>
-                {
-                    try
-                    {
-                        var tempPath = Path.Combine(SystemManager.TempDirectory.FullName, oldAlbum != null ? oldAlbum.AlbumName : Guid.NewGuid().ToString());
-                        folder = SystemManager.CopyDirectoryRecursively(chart.GetTempFolder().FullName, tempPath);
-
-                        chart.Delete();
-                    }
-                    catch (Exception ex)
-                    {
-                        success = false;
-                        Log.Error("Failed to convert MDM to a folder", ex);
-                    }
-                });
-
-                await Task.Delay(1500);
-
-                folder?.MoveTo(path);
-            }
-            catch (Exception ex)
-            {
-                success = false;
-                Log.Error("Failed to convert MDM to a folder", ex);
-            }
+            var completion = new TaskCompletionSource<bool>();
+            DirectoryInfo folder = null;
 
             Dispatcher.Do(() =>
             {
-                PnlCloudExtension.Finish(success);
-                if (success)
+                try
+                {
+                    var tempPath = Path.Combine(SystemManager.TempDirectory.FullName, oldAlbum != null ? oldAlbum.AlbumName : Guid.NewGuid().ToString());
+                    folder = SystemManager.CopyDirectoryRecursively(chart.GetTempFolder().FullName, tempPath);
+
+                    chart.Delete();
+                    completion.SetResult(true);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("Failed to convert MDM to a folder", ex);
+                    completion.SetResult(false);
+                }
+            });
+
+            await completion.Task;
+
+            Dispatcher.Do(() =>
+            {
+                folder?.MoveTo(path);
+
+                PnlCloudExtension.Finish(completion.Task.Result);
+                if (completion.Task.Result)
                     _ = RestartMessage.Show();
                 else
                     PopupUtils.ShowInfo("Failed to convert the chart");
@@ -105,46 +99,40 @@ internal static class MainManager
         }
         path += ".mdm";
 
-        var success = true;
         PnlCloudExtension.Start("Saving...");
 
         _ = Task.Run(async () =>
         {
-            try
-            {
-                string tempPath = null;
-                Dispatcher.Do(() =>
-                {
-                    try
-                    {
-                        tempPath = Path.Combine(SystemManager.TempDirectory.FullName, $"{oldAlbum.AlbumName}.mdm");
-                        ZipFile.CreateFromDirectory(chart.GetTempFolder().FullName, tempPath, CompressionLevel.NoCompression, includeBaseDirectory: false);
-
-                        chart.Delete();
-                        // HotReloadManaget.AlbumsToRemove.Enqueue(path)...
-                    }
-                    catch (Exception ex)
-                    {
-                        success = false;
-                        Log.Error("Failed to convert folder to an MDM", ex);
-                    }
-                });
-
-                await Task.Delay(1500);
-
-                if (tempPath != null)
-                    File.Move(tempPath, path, overwrite: true);
-            }
-            catch (Exception ex)
-            {
-                success = false;
-                Log.Error("Failed to convert folder to an MDM", ex);
-            }
+            var completion = new TaskCompletionSource<bool>();
+            string tempPath = null;
 
             Dispatcher.Do(() =>
             {
-                PnlCloudExtension.Finish(success);
-                if (success)
+                try
+                {
+                    tempPath = Path.Combine(SystemManager.TempDirectory.FullName, $"{oldAlbum.AlbumName}.mdm");
+                    ZipFile.CreateFromDirectory(chart.GetTempFolder().FullName, tempPath, CompressionLevel.NoCompression, includeBaseDirectory: false);
+
+                    chart.Delete();
+                    // HotReloadManaget.AlbumsToRemove.Enqueue(path)...
+                    completion.SetResult(true);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("Failed to convert folder to an MDM", ex);
+                    completion.SetResult(false);
+                }
+            });
+
+            await completion.Task;
+
+            if (tempPath != null)
+                File.Move(tempPath, path, overwrite: true);
+
+            Dispatcher.Do(() =>
+            {
+                PnlCloudExtension.Finish(completion.Task.Result);
+                if (completion.Task.Result)
                     _ = RestartMessage.Show();
                 else
                     PopupUtils.ShowInfo("Failed to convert the chart");

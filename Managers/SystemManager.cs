@@ -60,7 +60,8 @@ internal static class SystemManager
         oldEntry?.Delete();
 
         var newEntry = zip.CreateEntry(fileName, CompressionLevel.NoCompression);
-        newEntry.Open().Write(data, 0, data.Length);
+        using var stream = newEntry.Open();
+        stream.Write(data, 0, data.Length);
     }
 
     public static void StartProcess(string fileName)

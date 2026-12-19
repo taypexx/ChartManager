@@ -34,9 +34,16 @@ internal static class Utils
     public static ZipArchive GetNestedZip(this ZipArchive mdp, string entryName, ZipArchiveMode mode)
     {
         var mdm = mdp.GetEntry(entryName) ?? throw new ArgumentException($"Entry {entryName} not found.");
-        using var mdmStream = mdm.Open();
-        var openedMdm = new ZipArchive(mdmStream, mode, false);
-        return openedMdm;
+        var mdmStream = mdm.Open();
+        try
+        {
+            return new ZipArchive(mdmStream, mode, false);
+        }
+        catch
+        {
+            mdmStream.Dispose();
+            throw;
+        }
     }
 
     public static string GetNiceLine(string title, string value, Color? titleColor = null, Color? valueColor = null)
